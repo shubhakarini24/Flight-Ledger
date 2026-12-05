@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flight Ledger | Security Operations & Digital Forensics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#E9EFF5; --surface:#FFFFFF; --ink:#0F1E36; --muted:#5B6B82; --line:#CBD6E2;
+  --accent:#E8472B; --accent-soft:#FDE3DD; --teal:#0E8A86; --amber:#FFC53D; --board:#0A1220;
+  --ok:#0E8A86; --warn:#B4540A;
+  --display:'Barlow Condensed','Arial Narrow',sans-serif; --body:'Barlow',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0B1424;--surface:#121F36;--ink:#E7EEF8;--muted:#92A3BD;--line:#24344F;--accent:#FF6A4D;--accent-soft:#3A1E1B;--teal:#34C3BE;--ok:#34C3BE;--warn:#F0A25B}}
+:root[data-theme="dark"]{--bg:#0B1424;--surface:#121F36;--ink:#E7EEF8;--muted:#92A3BD;--line:#24344F;--accent:#FF6A4D;--accent-soft:#3A1E1B;--teal:#34C3BE;--ok:#34C3BE;--warn:#F0A25B}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--body);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;line-height:1.05}
+h2{font-size:28px} h3{font-size:20px}
+a,button{-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+.wrap{max-width:900px;margin:0 auto;padding:0 16px}
+.muted{color:var(--muted)} .small{font-size:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
+.btn.accent{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.danger{background:transparent;border-color:var(--accent);color:var(--accent)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.field{display:block;margin-bottom:14px}
+.field span{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+.inp{width:100%;min-height:46px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface)}
+textarea.inp{padding:10px 12px;min-height:84px;resize:vertical}
+.err{color:var(--accent);font-weight:600;margin:0 0 12px}
+.ok-t{color:var(--ok);font-weight:600}
+
+/* login */
+.login{min-height:100vh;display:grid;align-content:center;gap:28px;padding:32px 0}
+.hero h1{font-size:clamp(44px,12vw,84px);letter-spacing:-.01em}
+.hero p{max-width:34ch;font-size:18px;margin:12px 0 0;color:var(--muted)}
+.flap{display:inline-flex;gap:3px;margin-bottom:14px}
+.flap i{font:700 22px/1 var(--display);font-style:normal;background:var(--board);color:var(--amber);padding:8px 7px;border-radius:4px;position:relative}
+.flap i::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:#000;opacity:.6}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px}
+.tabs2{display:flex;gap:6px;margin-bottom:18px;border-bottom:1.5px solid var(--line)}
+.tabs2 button{background:none;border:0;padding:10px 4px;margin-right:14px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1.5px}
+.tabs2 button.on{color:var(--ink);border-color:var(--accent)}
+.demo{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+
+/* shell */
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header .in{display:flex;align-items:center;justify-content:space-between;height:56px;gap:8px}
+.brand{font:700 24px var(--display);display:flex;align-items:center;gap:8px;white-space:nowrap}
+.brand i{display:inline-block;width:10px;height:10px;background:var(--accent);border-radius:50%}
+.who{display:flex;align-items:center;gap:8px;font-size:14px}
+.who b{font-weight:600}
+.who .nm{display:none}
+@media(min-width:420px){.who .nm{display:inline}}
+nav.main{display:none}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav.bottom button,nav.main button{flex:1;background:none;border:0;min-height:56px;font-weight:600;font-size:12.5px;color:var(--muted);cursor:pointer;border-top:3px solid transparent;padding:0 2px}
+nav.bottom button.on{color:var(--ink);border-top-color:var(--accent)}
+main{padding:20px 0 104px}
+@media(min-width:760px){
+  nav.bottom{display:none}
+  nav.main{display:flex;gap:2px}
+  nav.main button{flex:none;min-height:40px;padding:0 12px;border:0;border-radius:8px;font-size:15px}
+  nav.main button.on{background:var(--ink);color:var(--bg)}
+  main{padding-bottom:48px}
+  #toast{bottom:24px!important}
+}
+.sec{margin-top:26px} .sec>h3{margin-bottom:10px}
+
+/* ledger lines */
+.ledger{list-style:none;margin:0;padding:0}
+.ledger li{display:flex;align-items:baseline;gap:8px;padding:9px 0}
+.ledger li::after{content:"";order:2;flex:1;border-bottom:2px dotted var(--line);transform:translateY(-4px)}
+.ledger li span:first-child{order:1}
+.ledger li b{order:3;font:700 22px var(--display)}
+.ledger.sm li{padding:5px 0} .ledger.sm li b{font:600 16px var(--body)}
+.ledger li.tot b{font-size:28px;color:var(--accent)}
+
+/* boarding pass */
+.pass{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:16px}
+.pass-main{padding:16px 18px}
+.pass-top{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);font-weight:600}
+.route{display:flex;align-items:center;justify-content:space-between;margin:10px 0 14px}
+.route b{font:700 54px/1 var(--display);display:block}
+.route small{color:var(--muted);font-size:13px}
+.route .pl{flex:1;text-align:center;color:var(--accent);font-size:22px;border-bottom:2px dashed var(--line);margin:0 12px;transform:translateY(-8px)}
+.route>div:last-child{text-align:right}
+.meta{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 14px}
+.meta small{display:block;color:var(--muted);font-size:12px}
+.meta b{font-weight:600}
+.stub{position:relative;border-top:2px dashed var(--line);padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.stub::before,.stub::after{content:"";position:absolute;top:-11px;width:20px;height:20px;border-radius:50%;background:var(--bg);border:1px solid var(--line)}
+.stub::before{left:-11px;clip-path:inset(0 0 0 50%)} .stub::after{right:-11px;clip-path:inset(0 50% 0 0)}
+.bar{flex:1;height:34px;max-width:200px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 4px,var(--ink) 4px 5px,transparent 5px 9px,var(--ink) 9px 12px,transparent 12px 14px)}
+.pnr{font:500 20px var(--mono);letter-spacing:.08em}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;border:1.5px solid currentColor;white-space:nowrap}
+.tag.ok{color:var(--ok)} .tag.no{color:var(--accent)} .tag.wait{color:var(--warn)}
+
+/* departure board */
+.board{background:var(--board);border-radius:14px;padding:6px 14px;color:var(--amber)}
+.board .tag.wait{color:#FFC53D} .board .tag.no{color:#FF8A73}
+.brow{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid #1B2A44}
+.brow:last-child{border:0}
+.brow .t{font:600 34px/1 var(--display);letter-spacing:.02em}
+.brow .t small{display:block;font:500 13px var(--body);color:#8FA2C1;letter-spacing:0}
+.brow .r{font:600 24px var(--display);letter-spacing:.04em}
+.brow .r small{display:block;font:400 13px var(--body);color:#8FA2C1;letter-spacing:0}
+.brow .p{text-align:right;font:600 24px var(--display)}
+.brow .p .btn{margin-top:4px}
+.board .btn{background:var(--amber);border-color:var(--amber);color:#1a1200}
+.empty{padding:24px 6px;color:#8FA2C1}
+.srch{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.srch .full{grid-column:1/-1}
+
+/* seats */
+.seatmap{display:grid;grid-template-columns:repeat(3,1fr) 22px repeat(3,1fr);gap:8px;max-width:340px;margin:12px auto}
+.seat{min-height:42px;border-radius:8px 8px 4px 4px;border:1.5px solid var(--ink);background:var(--surface);font-weight:600;cursor:pointer;position:relative}
+.seat.pre{border-color:var(--teal);box-shadow:inset 0 -4px 0 var(--teal)}
+.seat.taken{background:var(--line);border-color:var(--line);box-shadow:none;color:var(--muted);cursor:not-allowed;text-decoration:line-through}
+.seat.sel{background:var(--accent);border-color:var(--accent);box-shadow:none;color:#fff}
+.legend{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px 4px 2px 2px;border:1.5px solid var(--ink);vertical-align:-2px;margin-right:5px}
+.legend i.pre{border-color:var(--teal);box-shadow:inset 0 -3px 0 var(--teal)} .legend i.tk{background:var(--line);border-color:var(--line)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:42px;padding:0 16px;border-radius:99px;border:1.5px solid var(--line);background:var(--surface);font-weight:600;cursor:pointer}
+.chip.on{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.chip.sm{min-height:36px;padding:0 13px;font-size:14px}
+.cprow{display:flex;gap:8px} .cprow .inp{flex:1}
+
+/* tx steps */
+.tx{list-style:none;margin:0;padding:0;font:400 13px/1.5 var(--mono)}
+.tx li{padding:8px 10px;border-left:3px solid var(--line);margin-bottom:6px;background:var(--surface);border-radius:0 8px 8px 0;white-space:pre-wrap;word-break:break-word;animation:in .3s}
+.tx li.done{border-left-color:var(--teal)}
+@keyframes in{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+
+/* backend */
+.term{background:var(--board);color:#C9D6EA;border-radius:12px;padding:12px 14px;font:400 12.5px/1.6 var(--mono);white-space:pre-wrap;word-break:break-word;margin:8px 0 0;overflow-x:auto}
+.term b{color:#7FB4FF;font-weight:500} .term i{color:#FFC53D;font-style:normal}
+.req{margin-bottom:14px}
+.req-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
+.verb{font:500 12px var(--mono);padding:2px 8px;border-radius:6px;background:var(--ink);color:var(--bg)}
+.path{font:500 13px var(--mono);word-break:break-all}
+.flow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:600;font-size:14px;margin:6px 0 16px}
+.flow span{padding:6px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--surface)}
+.flow em{font-style:normal;color:var(--accent)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line)}
+th{font:600 13px var(--body);color:var(--muted);background:var(--bg)}
+td{font-family:var(--mono);font-size:12.5px}
+tr.new td{animation:flash 3s ease-out}
+tr.hot td{background:var(--accent-soft)}
+@keyframes flash{0%,40%{background:var(--accent-soft)}100%{background:transparent}}
+.hint{font-size:13px;color:var(--muted);margin:6px 0 0}
+select.inp{appearance:auto}
+th.n,td.n{text-align:right}
+.lk{background:none;border:0;padding:0;font:600 14px var(--body);color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px;cursor:pointer;text-align:left;min-height:32px}
+.lead{padding:12px 0;border-bottom:1px solid var(--line)} .lead:last-child{border:0}
+.flag{padding:10px 12px;border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 8px 8px 0;margin-bottom:8px;font-weight:500}
+.flag.warn{border-color:var(--warn);background:transparent;border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.note{font-size:13px;color:var(--muted);border-left:3px solid var(--line);padding-left:10px;margin:14px 0}
+.nt{padding:10px 0;border-bottom:1px solid var(--line)} .nt:last-child{border:0}
+
+/* analytics */
+.hb{display:grid;grid-template-columns:78px 1fr auto;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.hb .tr{height:14px;background:var(--bg);border-radius:4px;overflow:hidden}
+.hb .tr i{display:block;height:100%;background:var(--teal)}
+.heat{display:grid;grid-template-columns:42px repeat(5,1fr);gap:4px;align-items:center;margin-top:8px}
+.heat small{font-size:12px;color:var(--muted);text-align:center}
+.heat i{font:500 12px var(--mono);font-style:normal;text-align:center;padding:8px 0;border-radius:6px;border:1px solid var(--line)}
+.prog{height:10px;background:var(--bg);border-radius:99px;overflow:hidden;margin:10px 0 4px;border:1px solid var(--line)}
+.prog i{display:block;height:100%;background:var(--amber)}
+.risk{height:8px;background:var(--bg);border-radius:99px;overflow:hidden;border:1px solid var(--line);margin:6px 0 2px}
+.risk i{display:block;height:100%;background:var(--accent)}
+details{margin-top:10px} summary{cursor:pointer;font-weight:600;font-size:14px;min-height:32px}
+.grid2{display:grid;gap:16px}
+@media(min-width:760px){.grid2{grid-template-columns:1fr 1fr}}
+.trip{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.trip:last-child{border:0}
+.trip .rt{font:700 26px var(--display)}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+
+/* modal + toast */
+.mbg{position:fixed;inset:0;background:rgba(5,10,20,.6);display:grid;place-items:center;z-index:20;padding:16px}
+.modal{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;max-width:440px;width:100%;max-height:90vh;overflow:auto}
+.modal h3{margin-bottom:10px} .modal .acts{margin-top:16px;justify-content:flex-end}
+#toast{position:fixed;left:50%;bottom:calc(72px + env(safe-area-inset-bottom,0px));transform:translate(-50%,16px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:30;font-weight:600;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+/* ============ helpers ============ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const p2=n=>String(n).padStart(2,'0');
+const toS=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+const toD=s=>new Date(s.replace(' ','T'));
+const mk=(off,h,m=0)=>{const d=new Date();d.setHours(h,m,0,0);d.setDate(d.getDate()+off);return d};
+const addMin=(s,m)=>toS(new Date(toD(s).getTime()+m*6e4));
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const fDay=s=>{const d=toD(s);return `${DOW[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}`};
+const fTime=s=>s.slice(11,16);
+const inr=n=>'₹'+Number(n).toLocaleString('en-IN');
+const hash=s=>{let h=5381;for(const c of s)h=((h<<5)+h+c.charCodeAt(0))>>>0;return 'sha$'+h.toString(16).padStart(8,'0')};
+const AP={MAA:'Chennai',BLR:'Bengaluru',DEL:'Delhi',BOM:'Mumbai',HYD:'Hyderabad',CCU:'Kolkata',COK:'Kochi',GOI:'Goa'};
+const ROUTES=[['MAA','BLR',60,3200],['MAA','DEL',170,6800],['MAA','BOM',125,5200],['MAA','HYD',80,3600],['MAA','COK',70,3400],['BLR','DEL',165,6400],['BLR','BOM',100,4400],['BLR','HYD',75,3300],['DEL','BOM',130,5600],['HYD','GOI',85,3900],['CCU','DEL',140,5900],['COK','BLR',65,3000]];
+const SEATS=[];for(let r=1;r<=5;r++)for(const c of 'ABCDEF')SEATS.push(r+c);
+const PNRC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const SEAT_FEE=s=>+s[0]<=2?450:(s[1]==='A'||s[1]==='F')?150:0;
+const TIERS=[['Blue',0,0],['Silver',15000,2],['Gold',40000,4],['Platinum',90000,6]];
+const KW=/\b(SELECT|FROM|WHERE|AND|OR|NOT|IS|NULL|IN|JOIN|ON|GROUP BY|ORDER BY|LIMIT|INSERT INTO|VALUES|UPDATE|SET|BEGIN|COMMIT|COUNT|SUM|AVG|DESC|ASC|AS|ROUND|SUBSTR|DATE|NOW|HAVING|BETWEEN|INTERVAL|CASE|WHEN|THEN|ELSE|END|MAX|DISTINCT)\b/g;
+const hl=sql=>esc(sql).replace(/(&#39;.*?&#39;)/g,'<i>$1</i>').replace(KW,'<b>$1</b>');
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),3200)}
+async function copyText(text,ok){try{await navigator.clipboard.writeText(text);toast(ok)}catch(e){try{const a=document.createElement('textarea');a.value=text;document.body.appendChild(a);a.select();const r=document.execCommand('copy');a.remove();toast(r?ok:'Copy was blocked by the browser')}catch(e2){toast('Copy was blocked by the browser')}}}
+
+/* ============ in-browser database ============ */
+const LS='flight_ledger_db_v5';
+let DB; const LOG=[]; let TOUCH=new Set();
+let API_TOKEN=''; let remoteSaveQueue=Promise.resolve(); let remoteSaveError='';
+async function apiRequest(path, options={}){const headers={'Content-Type':'application/json',...(options.headers||{})};if(API_TOKEN)headers.Authorization='Bearer '+API_TOKEN;const r=await fetch(path,{...options,headers});const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.error||('API request failed ('+r.status+')'));return data;}
+function rng(s){return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+function seed(){
+  const r=rng(42), pick=a=>a[Math.floor(r()*a.length)], PAST=1800;
+  const FN=['Aarav','Divya','Karthik','Meena','Arjun','Priya','Vikram','Lakshmi','Sanjay','Nisha','Rahul','Ananya','Suresh','Kavya','Manoj','Deepa','Naveen','Swathi','Ganesh','Pooja','Harish','Ritu','Mohan','Sindhu','Bala','Anjali','Dinesh','Revathi','Ashwin','Tara'];
+  const DEVS=['Android','iOS','Chrome on Windows','Safari on Mac'];
+  const rip=()=>`${pick([49,106,117,152,157,223])}.${1+Math.floor(r()*250)}.${1+Math.floor(r()*250)}.${1+Math.floor(r()*250)}`;
+  const mu=(id,name,email,pw,role,created)=>({id,name,email,password_hash:hash(pw),role,status:'ACTIVE',created_at:toS(created)});
+  const users=[mu(1,'Aarav Admin','admin@flightledger.com','admin123','admin',mk(-1850,9)),mu(2,'Divya Demo','demo@flightledger.com','demo123','passenger',mk(-1700,9)),mu(3,'SOC Analyst','analyst@flightledger.com','analyst123','analyst',mk(-1600,9))];
+  const SUR=['Raman','Subramanian','Iyer','Nair','Krishnan','Patel','Sharma','Reddy','Menon','Das','Gupta','Pillai','Kumar','Shetty'],N=400;
+  for(let i=0;i<N;i++){const fn=FN[i%30],sn=SUR[Math.floor(i/30)%14];users.push(mu(3+i,fn+' '+sn,(fn+'.'+sn).toLowerCase()+'@mail.com','pass'+(i%10),'passenger',mk(-1790+Math.floor(r()*1400),10)))}
+  const RB_=3+N,RK_=RB_+1,RK2_=RB_+2,SN_=RB_+3,VT_=RB_+4;
+  [['Rohit Bulk','rohit.bulk@mail.com'],['R Kumar','rkumar88@mail.com'],['Rohit K','rohitk@mail.com'],['Sneha Late','sneha.late@mail.com'],['Vikram Tiwari','vikram.tiwari@mail.com']]
+    .forEach(([n,e],i)=>users.push(mu(RB_+i,n,e,'pw'+i,'passenger',mk(-900+i*40,11))));
+  const U={};users.forEach(u=>U[u.id]=u);
+  const homes={};users.forEach(u=>homes[u.id]={ip:rip(),dev:pick(DEVS)});
+  const flights=[],byDay={};let fid=1,NPAST=0;
+  const fi=d=>{let k=d;while(!(k in byDay))k++;return byDay[k]};
+  for(let d=-PAST;d<=21;d++){if(d<0&&d%2!==0)continue;if(d===0)NPAST=flights.length;byDay[d]=flights.length;const n=d<0?1:8;for(let k=0;k<n;k++){
+    const [a,b,dur,base]=pick(ROUTES),flip=r()<.5,dep=mk(d,pick([6,7,9,11,13,15,17,19,20,22]),r()<.5?0:30);
+    flights.push({id:fid,flight_no:'FL'+(200+fid),origin:flip?b:a,destination:flip?a:b,depart_at:toS(dep),arrive_at:toS(new Date(dep.getTime()+dur*6e4)),price:Math.round(base*(.85+r()*.45)/10)*10,seats_total:30,seats_available:30,status:'SCHEDULED',delay_min:0});fid++;}}
+  const bookings=[],payments=[],audit=[],used={};let bid=1;
+  const addB=(f,uid,when,cm,ipv,dev)=>{
+    used[f.id]=used[f.id]||new Set();if(used[f.id].size>=30)return;
+    let seat;do{seat=pick(SEATS)}while(used[f.id].has(seat));used[f.id].add(seat);
+    if(cm!=null&&when.getTime()+cm*6e4>Date.now())cm=null;
+    const bt=toS(when),ct=cm==null?null:toS(new Date(when.getTime()+cm*6e4));let pnr='';for(let j=0;j<6;j++)pnr+=pick(PNRC.split(''));
+    bookings.push({id:bid,pnr,user_id:uid,flight_id:f.id,passenger_name:U[uid].name,seat,status:ct?'CANCELLED':'CONFIRMED',booked_at:bt,cancelled_at:ct,cancelled_by:ct?'USER':null,extras:'',ip:ipv,device:dev});
+    payments.push({id:bid,booking_id:bid,amount:f.price,method:pick(['UPI','Card','NetBanking']),status:ct?'REFUNDED':'PAID',refund:ct?f.price:0,coupon:null,paid_at:bt});
+    audit.push({ts:bt,user_id:uid,event:'BOOKING_CREATED',detail:`${pnr} ${f.flight_no} seat ${seat}`,ip:ipv});
+    if(ct)audit.push({ts:ct,user_id:uid,event:'BOOKING_CANCELLED',detail:`${pnr} refund ${f.price}`,ip:ipv});
+    bid++;
+  };
+  const nowS=toS(new Date());
+  for(const f of flights){
+    const past=f.depart_at<nowS,n=Math.floor(r()*(past?29:20));
+    for(let i=0;i<n;i++){
+      const uid=r()<.002?2:3+Math.floor(Math.pow(r(),1.6)*N),h=homes[uid];
+      const when=past?new Date(toD(f.depart_at).getTime()-(1+Math.floor(r()*18))*864e5):new Date(Date.now()-Math.floor(r()*8)*864e5);
+      const span=(toD(f.depart_at)-when)/6e4, canc=r()<(.04+(uid%11===0?.06:0))&&span>240;
+      addB(f,uid,when,canc?60+Math.floor(r()*(span-120)):null,r()<.9?h.ip:rip(),h.dev);
+    }
+  }
+  [NPAST+2,NPAST+9].forEach(ix=>addB(flights[ix],2,new Date(Date.now()-2*864e5),null,homes[2].ip,homes[2].dev));
+  const RB='103.77.12.45';
+  const session=(uid,day,count,qp,ipv,dev)=>{const base=mk(day,10+Math.floor(r()*10),Math.floor(r()*30));
+    for(let j=0;j<count;j++){const f=flights[fi(day+3)+j];if(!f)continue;addB(f,uid,new Date(base.getTime()+j*(2+Math.floor(r()*4))*6e4),r()<qp?2+Math.floor(r()*9):null,ipv,dev)}};
+  [-700,-520,-400,-260,-120,-40].forEach(d=>session(RB_,d,5,.85,RB,'Chrome on Windows'));
+  [-600,-330,-90,-30].forEach(d=>session(RK_,d,4,.75,RB,'Chrome on Windows'));
+  [-450,-200,-70,-20].forEach(d=>session(RK2_,d,4,.7,RB,'Firefox on Windows'));
+  for(let i=0;i<14;i++){const f=flights[Math.floor(r()*NPAST)];addB(f,SN_,new Date(toD(f.depart_at).getTime()-(2+Math.floor(r()*10))*864e5),i%2?1440+Math.floor(r()*600):null,homes[SN_].ip,homes[SN_].dev)}
+  for(let i=0;i<6;i++){const f=flights[Math.floor(r()*NPAST)];addB(f,VT_,new Date(toD(f.depart_at).getTime()-(2+Math.floor(r()*10))*864e5),null,homes[VT_].ip,homes[VT_].dev)}
+  const tk=new Date(Date.now()-9*864e5);
+  for(let i=0;i<9;i++)audit.push({ts:toS(new Date(tk.getTime()+i*4*6e4)),user_id:VT_,event:'LOGIN_FAIL',detail:'wrong password',ip:'185.220.101.'+(7+i)});
+  audit.push({ts:toS(new Date(tk.getTime()+40*6e4)),user_id:VT_,event:'LOGIN_OK',detail:'password accepted',ip:'185.220.101.7'});
+  for(let j=0;j<4;j++)addB(flights[NPAST+4+j*3],VT_,new Date(tk.getTime()+(44+j*3)*6e4),null,'185.220.101.7','Chrome on Linux');
+  audit.sort((a,b)=>a.ts.localeCompare(b.ts));audit.forEach((a,i)=>a.id=i+1);
+  const cnt={};bookings.forEach(b=>{if(b.status==='CONFIRMED')cnt[b.flight_id]=(cnt[b.flight_id]||0)+1});
+  flights.forEach(f=>f.seats_available=30-(cnt[f.id]||0));
+  flights.forEach(f=>{if(f.depart_at>nowS&&r()<.07){f.status='DELAYED';f.delay_min=pick([30,45,60,90])}});
+  const coupons=[{id:1,code:'FLY10',type:'PERCENT',value:10,min_fare:2000,active:true,uses:312},{id:2,code:'WELCOME200',type:'FLAT',value:200,min_fare:1500,active:true,uses:540},{id:3,code:'MONSOON15',type:'PERCENT',value:15,min_fare:4000,active:false,uses:88}];
+  const notes=[{id:1,user_id:VT_,author:'Aarav Admin',ts:toS(new Date(Date.now()-8*864e5)),note:'Reached the passenger by phone. They say the recent logins were not theirs. Waiting for a password reset.'}];
+  return {users,flights,bookings,payments,audit,coupons,notes,cases:[],evidence:[],custody:[],findings:[]};
+}
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('flight_ledger',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function loadDB(){
+  try{const db=await idb();const v=await new Promise((res,rej)=>{const q=db.transaction('kv').objectStore('kv').get(LS);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});if(v){DB=JSON.parse(v);['audit','coupons','notes','cases','evidence','custody','findings'].forEach(k=>{DB[k]=DB[k]||[]});FMAP=null;return}}catch(e){}
+  DB=seed();FMAP=null;save();
+}
+async function loadServerWorkspace(){
+  const result=await apiRequest('/api/workspace');
+  if(result.initialized&&result.workspace){DB=result.workspace;if(result.next_ids){Object.entries(result.next_ids).forEach(([k,v])=>DB['_'+k+'_id']=v)};['audit','coupons','notes','cases','evidence','custody','findings'].forEach(k=>{DB[k]=DB[k]||[]});FMAP=null;DB.users.forEach(u=>delete u.password_hash);await saveLocalOnly();return true}
+  if(!result.initialized){const me=await apiRequest('/api/me');if(me.user.role!=='admin')throw new Error('An administrator must sign in once to initialize the shared airline workspace.');await apiRequest('/api/workspace',{method:'PUT',body:JSON.stringify({workspace:DB})});return true}
+  return false;
+}
+async function saveLocalOnly(){try{const db=await idb();db.transaction('kv','readwrite').objectStore('kv').put(JSON.stringify(DB),LS)}catch(e){}}
+let saveT;
+async function commitWorkspaceNow(){clearTimeout(saveT);await saveLocalOnly();if(!API_TOKEN||!S.user)return;const snapshot=JSON.parse(JSON.stringify(DB));remoteSaveQueue=remoteSaveQueue.then(()=>apiRequest('/api/workspace',{method:'PUT',body:JSON.stringify({workspace:snapshot})})).then(()=>{remoteSaveError=''});await remoteSaveQueue;}
+async function flushWorkspace(){
+  clearTimeout(saveT); await saveLocalOnly();
+  if(API_TOKEN&&DB){const snapshot=JSON.stringify(DB);remoteSaveQueue=remoteSaveQueue.then(()=>apiRequest('/api/workspace',{method:'PUT',body:JSON.stringify({workspace:JSON.parse(snapshot)})})).then(()=>{remoteSaveError=''}).catch(e=>{remoteSaveError=e.message;console.error('Server workspace save failed:',e.message);toast('Server save failed: '+e.message)});}
+  await remoteSaveQueue;
+}
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>flushWorkspace(),400)}
+const nextId=t=>Math.max(Number(DB['_'+t+'_id'])||0,DB[t].reduce((m,x)=>Math.max(m,Number(x.id)||0),0))+1;
+const touch=(t,id)=>TOUCH.add(t+':'+id);
+function logQ(verb,path,stmts,rows,t0){LOG.unshift({t:new Date(),verb,path,stmts,rows,ms:Math.max(.4,performance.now()-t0).toFixed(1)});if(LOG.length>60)LOG.pop()}
+let FMAP=null;
+const fl=id=>(FMAP||(FMAP=Object.fromEntries(DB.flights.map(f=>[f.id,f]))))[id];
+const usr=id=>DB.users.find(u=>u.id===id);
+const bk=id=>{const b=DB.bookings[id-1];return b&&b.id===id?b:DB.bookings.find(x=>x.id===id)};
+const payOf=id=>{const p=DB.payments[id-1];return p&&p.booking_id===id?p:DB.payments.find(x=>x.booking_id===id)};
+
+/* ============ report queries (backend console) ============ */
+const net=p=>p.amount-(p.refund||0);
+const Q={
+ rev:{title:'Revenue by route',sql:`SELECT f.origin, f.destination, SUM(p.amount - p.refund) AS revenue
+FROM payments p
+JOIN bookings b ON b.id = p.booking_id
+JOIN flights f ON f.id = b.flight_id
+GROUP BY f.origin, f.destination
+ORDER BY revenue DESC LIMIT 6;`,
+  run(){const m={};DB.payments.forEach(p=>{const f=fl(bk(p.booking_id).flight_id),k=f.origin+' → '+f.destination;m[k]=(m[k]||0)+net(p)});
+   return {cols:['route','revenue'],rows:Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,6)}}},
+ month:{title:'Bookings per month',sql:`SELECT SUBSTR(booked_at, 1, 7) AS month, COUNT(*) AS bookings
+FROM bookings
+WHERE status = 'CONFIRMED'
+GROUP BY month
+ORDER BY month DESC LIMIT 6;`,
+  run(){const m={};DB.bookings.filter(b=>b.status==='CONFIRMED').forEach(b=>{const k=b.booked_at.slice(0,7);m[k]=(m[k]||0)+1});
+   return {cols:['month','bookings'],rows:Object.entries(m).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,6)}}},
+ top:{title:'Top passengers by spend',sql:`SELECT u.name, COUNT(b.id) AS trips, SUM(p.amount) AS spent
+FROM users u
+JOIN bookings b ON b.user_id = u.id
+JOIN payments p ON p.booking_id = b.id
+WHERE p.status = 'PAID'
+GROUP BY u.name
+ORDER BY spent DESC LIMIT 5;`,
+  run(){const m={};DB.payments.filter(p=>p.status==='PAID').forEach(p=>{const b=bk(p.booking_id),u=usr(b.user_id);m[u.name]=m[u.name]||[0,0];m[u.name][0]++;m[u.name][1]+=p.amount});
+   return {cols:['name','trips','spent'],rows:Object.entries(m).sort((a,b)=>b[1][1]-a[1][1]).slice(0,5).map(([n,v])=>[n,v[0],inr(v[1])])}}},
+ load:{title:'Fullest upcoming flights',sql:`SELECT flight_no, origin, destination, depart_at,
+  ROUND(100.0 * (seats_total - seats_available) / seats_total, 0) AS load_pct
+FROM flights
+WHERE depart_at > NOW() AND status <> 'CANCELLED'
+ORDER BY load_pct DESC LIMIT 5;`,
+  run(){const n=toS(new Date());return {cols:['flight_no','origin','destination','depart_at','load_pct'],rows:DB.flights.filter(f=>f.depart_at>n&&f.status!=='CANCELLED').map(f=>[f.flight_no,f.origin,f.destination,f.depart_at,Math.round(100*(f.seats_total-f.seats_available)/f.seats_total)]).sort((a,b)=>b[4]-a[4]).slice(0,5)}}},
+ refund:{title:'Cancelled and refunded',sql:`SELECT b.pnr, b.passenger_name, p.amount, p.refund, p.status
+FROM bookings b
+JOIN payments p ON p.booking_id = b.id
+WHERE b.status = 'CANCELLED'
+ORDER BY b.id DESC LIMIT 6;`,
+  run(){return {cols:['pnr','passenger_name','amount','refund','status'],rows:DB.bookings.filter(b=>b.status==='CANCELLED').sort((a,b)=>b.id-a.id).slice(0,6).map(b=>{const p=payOf(b.id);return [b.pnr,b.passenger_name,p.amount,p.refund,p.status]})}}},
+ promo:{title:'Promo code usage',sql:`SELECT code, type, value, uses, active
+FROM coupons
+ORDER BY uses DESC;`,
+  run(){return {cols:['code','type','value','uses','active'],rows:DB.coupons.slice().sort((a,b)=>b.uses-a.uses).map(c=>[c.code,c.type,c.value,c.uses,c.active])}}}
+};
+
+/* ============ pricing, tiers, refunds ============ */
+function refreshTier(){
+  const pm={};DB.payments.forEach(p=>pm[p.booking_id]=p);let spend=0;
+  DB.bookings.forEach(b=>{if(b.user_id===S.user.id&&b.status==='CONFIRMED')spend+=pm[b.id].amount});
+  let i=0;TIERS.forEach((t,k)=>{if(spend>=t[1])i=k});const nx=TIERS[i+1];
+  S.tier={name:TIERS[i][0],rate:TIERS[i][2],spend,pts:Math.floor(spend/100),next:nx?nx[0]:null,need:nx?nx[1]-spend:0,pct:nx?Math.round(100*(spend-TIERS[i][1])/(nx[1]-TIERS[i][1])):100};
+}
+function price(){
+  const B=S.book,f=B.flight,base=f.price,seat=B.seat?SEAT_FEE(B.seat):0,bag=B.bag?900:0,meal=B.meal?350:0;
+  const tier=Math.round(base*S.tier.rate/100);let cp=0;
+  if(B.couponOk)cp=Math.min(base,B.couponOk.type==='PERCENT'?Math.round(base*B.couponOk.value/100):B.couponOk.value);
+  const sub=base+seat+bag+meal-tier-cp,tax=Math.round(sub*.12);
+  return {base,seat,bag,meal,tier,cp,sub,tax,total:sub+tax};
+}
+function policy(b,f,p){
+  const hrs=(toD(f.depart_at)-Date.now())/36e5,since=(Date.now()-toD(b.booked_at))/6e4;let pct,why;
+  if(since<=30){pct=100;why='Cancelled within 30 minutes of booking'}
+  else if(hrs>=168){pct=90;why='More than 7 days before departure'}
+  else if(hrs>=48){pct=75;why='2 to 7 days before departure'}
+  else if(hrs>=3){pct=50;why='3 hours to 2 days before departure'}
+  else{pct=0;why='Less than 3 hours before departure'}
+  return {pct,why,refund:Math.round(p.amount*pct/100)};
+}
+const statusChip=f=>f.status==='DELAYED'?`<span class="tag wait">Delayed ${f.delay_min} min</span>`:f.status==='CANCELLED'?'<span class="tag no">Flight cancelled</span>':'';
+const payTag=p=>p.status==='PAID'?'<span class="tag ok">Paid</span>':p.status==='FORFEITED'?'<span class="tag no">No refund</span>':`<span class="tag wait">${p.refund>=p.amount?'Refunded':'Refunded '+inr(p.refund)}</span>`;
+
+/* ============ data operations ============ */
+function sessionIp(e){const h=parseInt(hash(e).slice(4),16);return `49.${h%250+1}.${(h>>>8)%250+1}.${(h>>>16)%250+1}`}
+function audit(event,uid,detail){const a={id:nextId('audit'),ts:toS(new Date()),user_id:uid,event,detail,ip:S.ip};DB.audit.push(a);touch('audit',a.id);return a}
+const auditSql=a=>`INSERT INTO audit_log (ts, user_id, event, detail, ip)\nVALUES ('${a.ts}', ${a.user_id===null?'NULL':a.user_id}, '${a.event}', '${a.detail}', '${a.ip}');`;
+function opLogin(email,pw){
+  // Authentication is performed by the server-side scrypt identity service.
+  const t0=performance.now(), e=email.toLowerCase(); S.ip=sessionIp(e);
+  const u=DB.users.find(x=>x.email===e);
+  if(!u)return null;
+  const a=audit('LOGIN_OK',u.id,'server authentication accepted');save();
+  logQ('POST','/api/auth/login',[`SELECT id, name, role, status FROM platform_users WHERE email = '${e}' AND status = 'ACTIVE';`,auditSql(a)],1,t0);
+  return u;
+}
+function opRegister(name,email,pw){
+  const t0=performance.now(); email=email.toLowerCase(); S.ip=sessionIp(email);
+  if(DB.users.some(x=>x.email===email)){logQ('POST','/api/auth/register',[`SELECT id FROM users WHERE email = '${email}';  -- 1 row, email taken`],1,t0);return null}
+  const u={id:nextId('users'),name,email,role:'passenger',status:'ACTIVE',created_at:toS(new Date())};
+  DB.users.push(u);touch('users',u.id);const a=audit('REGISTER',u.id,'new passenger account');save();
+  logQ('POST','/api/auth/register',[`SELECT id FROM users WHERE email = '${email}';  -- 0 rows`,`INSERT INTO users (name, email, password_hash, role, status, created_at)\nVALUES ('${name}', '${email}', '${u.password_hash}', 'passenger', 'ACTIVE', '${u.created_at}');`,auditSql(a)],2,t0);
+  return u;
+}
+function opProfile(name){
+  const t0=performance.now(),u=S.user;u.name=name;touch('users',u.id);const a=audit('PROFILE_UPDATED',u.id,'name changed');save();
+  logQ('POST','/api/profile',[`UPDATE users SET name = '${name}' WHERE id = ${u.id};`,auditSql(a)],1,t0);
+}
+function opPassword(oldp,newp){
+  const t0=performance.now(),u=S.user;
+  const a=audit('PASSWORD_CHANGED',u.id,'password updated');save();
+  logQ('POST','/api/auth/password',[`UPDATE platform_users SET password_hash = <scrypt hash> WHERE id = '${u.id}';`,auditSql(a)],1,t0);return true;
+}
+function opSearch(from,to,date){
+  const t0=performance.now(), now=toS(new Date()), lim=toS(mk(14,23,59));
+  const rows=DB.flights.filter(f=>f.origin===from&&f.destination===to&&f.depart_at>now&&f.depart_at<=lim&&f.seats_available>0&&f.status!=='CANCELLED'&&(!date||f.depart_at.startsWith(date)));
+  rows.sort((a,b)=>a.depart_at.localeCompare(b.depart_at));
+  logQ('GET','/api/flights',[`SELECT id, flight_no, depart_at, arrive_at, price, seats_available, status, delay_min\nFROM flights\nWHERE origin = '${from}' AND destination = '${to}'\n  AND depart_at > NOW() AND depart_at <= '${lim}'${date?`\n  AND DATE(depart_at) = '${date}'`:''}\n  AND seats_available > 0 AND status <> 'CANCELLED'\nORDER BY depart_at ASC;`],rows.length,t0);
+  return rows;
+}
+function opTaken(fid){
+  const t0=performance.now(), s=DB.bookings.filter(b=>b.flight_id===fid&&b.status==='CONFIRMED').map(b=>b.seat);
+  logQ('GET','/api/flights/'+fid+'/seats',[`SELECT seat FROM bookings\nWHERE flight_id = ${fid} AND status = 'CONFIRMED';`],s.length,t0);return s;
+}
+function opCoupon(code){
+  const t0=performance.now(),c=DB.coupons.find(x=>x.code===code);
+  logQ('GET','/api/coupons/'+code,[`SELECT type, value, min_fare, active FROM coupons\nWHERE code = '${code}';`],c?1:0,t0);return c;
+}
+function opBook(fid,seat,name,method,pr){
+  const t0=performance.now(), f=fl(fid), B=S.book;
+  if(DB.bookings.some(b=>b.flight_id===fid&&b.seat===seat&&b.status==='CONFIRMED'))return null;
+  const bid=nextId('bookings'),pid=nextId('payments'),now=toS(new Date());let pnr='';for(let i=0;i<6;i++)pnr+=PNRC[Math.floor(Math.random()*PNRC.length)];
+  const extras=[B.bag?'+10 kg baggage':'',B.meal?'Meal':''].filter(Boolean).join(', ');
+  const cc=B.couponOk?B.couponOk.code:null;
+  const b={id:bid,pnr,user_id:S.user.id,flight_id:fid,passenger_name:name,seat,status:'CONFIRMED',booked_at:now,cancelled_at:null,cancelled_by:null,extras,ip:S.ip,device:S.dev};
+  const p={id:pid,booking_id:bid,amount:pr.total,method,status:'PAID',refund:0,coupon:cc,paid_at:now};
+  DB.bookings.push(b);DB.payments.push(p);f.seats_available--;touch('bookings',bid);touch('payments',pid);touch('flights',fid);
+  if(B.couponOk){B.couponOk.uses++;touch('coupons',B.couponOk.id)}
+  const a=audit('BOOKING_CREATED',b.user_id,`${pnr} ${f.flight_no} seat ${seat}`);save();
+  const stmts=['BEGIN;',
+   `SELECT id FROM bookings\nWHERE flight_id = ${fid} AND seat = '${seat}' AND status = 'CONFIRMED';\n-- 0 rows: seat is free`,
+   `INSERT INTO bookings (pnr, user_id, flight_id, passenger_name, seat, status, extras, booked_at, ip, device)\nVALUES ('${pnr}', ${b.user_id}, ${fid}, '${name}', '${seat}', 'CONFIRMED', '${extras}', '${now}', '${S.ip}', '${S.dev}');`,
+   `INSERT INTO payments (booking_id, amount, method, status, coupon, paid_at)\nVALUES (${bid}, ${pr.total}, '${method}', 'PAID', ${cc?`'${cc}'`:'NULL'}, '${now}');`,
+   `UPDATE flights SET seats_available = seats_available - 1\nWHERE id = ${fid};  -- now ${f.seats_available}`];
+  if(cc)stmts.push(`UPDATE coupons SET uses = uses + 1 WHERE code = '${cc}';`);
+  stmts.push(auditSql(a),'COMMIT;');
+  logQ('POST','/api/bookings',stmts,4,t0);refreshTier();return {b,p,f,stmts,pr};
+}
+function opCancel(id){
+  const t0=performance.now(), b=DB.bookings.find(x=>x.id===id), p=payOf(id), f=fl(b.flight_id), now=toS(new Date()), pol=policy(b,f,p);
+  b.status='CANCELLED';b.cancelled_at=now;b.cancelled_by='USER';p.refund=pol.refund;p.status=pol.refund>0?'REFUNDED':'FORFEITED';f.seats_available++;
+  touch('bookings',b.id);touch('payments',p.id);touch('flights',f.id);
+  const a=audit('BOOKING_CANCELLED',b.user_id,`${b.pnr} refund ${p.refund}`);save();
+  logQ('POST','/api/bookings/'+id+'/cancel',['BEGIN;',`UPDATE bookings SET status = 'CANCELLED', cancelled_by = 'USER', cancelled_at = '${now}'\nWHERE id = ${id};`,`UPDATE payments SET status = '${p.status}', refund = ${p.refund}  -- ${pol.pct}% policy\nWHERE booking_id = ${id};`,`UPDATE flights SET seats_available = seats_available + 1 WHERE id = ${f.id};`,auditSql(a),'COMMIT;'],4,t0);
+  refreshTier();return pol;
+}
+function opAddFlight(o,d,dt,pr){
+  const t0=performance.now(), dep=toS(new Date(dt)), dur=ROUTES.find(r=>(r[0]===o&&r[1]===d)||(r[0]===d&&r[1]===o));
+  const arr=toS(new Date(new Date(dt).getTime()+(dur?dur[2]:90)*6e4)), id=nextId('flights');
+  const f={id,flight_no:'FL'+(200+id),origin:o,destination:d,depart_at:dep,arrive_at:arr,price:+pr,seats_total:30,seats_available:30,status:'SCHEDULED',delay_min:0};
+  DB.flights.push(f);FMAP=null;touch('flights',id);const a=audit('FLIGHT_ADDED',S.user.id,f.flight_no+' '+o+'-'+d);save();
+  logQ('POST','/api/admin/flights',[`INSERT INTO flights (flight_no, origin, destination, depart_at, arrive_at, price, seats_total, status)\nVALUES ('${f.flight_no}', '${o}', '${d}', '${dep}', '${arr}', ${f.price}, 30, 'SCHEDULED');`,auditSql(a)],2,t0);return f;
+}
+function opFlight(id,status,delay){
+  const t0=performance.now(),f=fl(id),now=toS(new Date()),st=['BEGIN;'];let n=0;
+  if(status==='CANCELLED'){
+    const bs=DB.bookings.filter(b=>b.flight_id===id&&b.status==='CONFIRMED');n=bs.length;
+    bs.forEach(b=>{b.status='CANCELLED';b.cancelled_at=now;b.cancelled_by='AIRLINE';const p=payOf(b.id);p.status='REFUNDED';p.refund=p.amount;touch('bookings',b.id);touch('payments',p.id)});
+    f.status='CANCELLED';f.delay_min=0;f.seats_available=f.seats_total;
+    st.push(`UPDATE flights SET status = 'CANCELLED', delay_min = 0, seats_available = seats_total\nWHERE id = ${id};`,`UPDATE bookings SET status = 'CANCELLED', cancelled_by = 'AIRLINE', cancelled_at = '${now}'\nWHERE flight_id = ${id} AND status = 'CONFIRMED';  -- ${n} rows`,`UPDATE payments SET status = 'REFUNDED', refund = amount\nWHERE booking_id IN (SELECT id FROM bookings WHERE flight_id = ${id} AND cancelled_at = '${now}');`);
+  }else if(status==='DELAYED'){f.status='DELAYED';f.delay_min=Math.min(240,f.delay_min+delay);st.push(`UPDATE flights SET status = 'DELAYED', delay_min = ${f.delay_min}\nWHERE id = ${id};`)}
+  else{f.status='SCHEDULED';f.delay_min=0;st.push(`UPDATE flights SET status = 'SCHEDULED', delay_min = 0\nWHERE id = ${id};`)}
+  touch('flights',id);const a=audit('FLIGHT_'+status,S.user.id,`${f.flight_no}${status==='CANCELLED'?' '+n+' bookings refunded':''}`);st.push(auditSql(a),'COMMIT;');save();
+  logQ('POST','/api/admin/flights/'+id+'/status',st,1+n,t0);return n;
+}
+function opSuspend(id,on){
+  const t0=performance.now(),u=usr(id);u.status=on?'SUSPENDED':'ACTIVE';touch('users',id);
+  const a=audit(on?'ACCOUNT_SUSPENDED':'ACCOUNT_REACTIVATED',id,'by '+S.user.name);save();
+  logQ('POST','/api/admin/passengers/'+id+'/status',['BEGIN;',`UPDATE users SET status = '${u.status}' WHERE id = ${id};`,auditSql(a),'COMMIT;'],1,t0);
+}
+function opNote(id,text){
+  const t0=performance.now(),n={id:nextId('notes'),user_id:id,author:S.user.name,ts:toS(new Date()),note:text};DB.notes.push(n);touch('case_notes',n.id);save();
+  logQ('POST','/api/admin/passengers/'+id+'/notes',[`INSERT INTO case_notes (user_id, author, ts, note)\nVALUES (${id}, '${n.author}', '${n.ts}', '${text.replace(/'/g,"''")}');`],1,t0);
+}
+function opTrips(){
+  const t0=performance.now(), u=S.user;
+  const rows=DB.bookings.filter(b=>b.user_id===u.id).map(b=>({...b,f:fl(b.flight_id),p:payOf(b.id)})).sort((a,b)=>b.f.depart_at.localeCompare(a.f.depart_at)).slice(0,200);
+  logQ('GET','/api/bookings',[`SELECT b.pnr, b.passenger_name, b.seat, b.status, b.extras, f.flight_no, f.origin,\n       f.destination, f.depart_at, f.status, p.amount, p.refund, p.status\nFROM bookings b\nJOIN flights f ON f.id = b.flight_id\nJOIN payments p ON p.booking_id = b.id\nWHERE b.user_id = ${u.id}\nORDER BY f.depart_at DESC LIMIT 200;`],rows.length,t0);
+  return rows;
+}
+const SQL_D=d=>({
+ kpi:`SELECT SUM(p.amount - p.refund) AS net_revenue,
+  SUM(b.status = 'CONFIRMED') AS confirmed,
+  ROUND(100.0 * SUM(b.status = 'CANCELLED' AND b.cancelled_by = 'USER') / COUNT(*), 1) AS cancel_pct
+FROM bookings b
+JOIN payments p ON p.booking_id = b.id
+WHERE b.booked_at >= NOW() - INTERVAL '${d} days';`,
+ trend:`SELECT SUBSTR(paid_at, 1, 7) AS month, SUM(amount - refund) AS revenue
+FROM payments
+GROUP BY month
+ORDER BY month DESC LIMIT 12;`,
+ route:`SELECT f.origin, f.destination, SUM(p.amount - p.refund) AS revenue
+FROM payments p
+JOIN bookings b ON b.id = p.booking_id
+JOIN flights f ON f.id = b.flight_id
+WHERE p.paid_at >= NOW() - INTERVAL '${d} days'
+GROUP BY f.origin, f.destination
+ORDER BY revenue DESC LIMIT 6;`,
+ method:`SELECT method, SUM(amount - refund) AS revenue
+FROM payments
+WHERE paid_at >= NOW() - INTERVAL '${d} days'
+GROUP BY method
+ORDER BY revenue DESC;`,
+ heat:`SELECT DAYOFWEEK(f.depart_at) AS weekday,
+  CASE WHEN HOUR(f.depart_at) < 9 THEN 'early'
+       WHEN HOUR(f.depart_at) < 12 THEN 'morning'
+       WHEN HOUR(f.depart_at) < 15 THEN 'midday'
+       WHEN HOUR(f.depart_at) < 18 THEN 'afternoon'
+       ELSE 'evening' END AS band,
+  COUNT(*) AS bookings
+FROM bookings b
+JOIN flights f ON f.id = b.flight_id
+WHERE b.status = 'CONFIRMED' AND b.booked_at >= NOW() - INTERVAL '${d} days'
+GROUP BY weekday, band;`});
+function opDash(){
+  const t0=performance.now(), u=S.user, now=toS(new Date());
+  if(u.role==='admin'){
+    const d=S.adm,cut=toS(new Date(Date.now()-d*864e5)),bm={};DB.bookings.forEach(b=>bm[b.id]=b);
+    const pays=DB.payments.filter(p=>p.paid_at>=cut),bks=DB.bookings.filter(b=>b.booked_at>=cut);
+    const conf=bks.filter(b=>b.status==='CONFIRMED').length,uc=bks.filter(b=>b.status==='CANCELLED'&&b.cancelled_by!=='AIRLINE').length;
+    const dep=DB.flights.filter(f=>f.depart_at<now&&f.depart_at>=cut&&f.status!=='CANCELLED'),seats=dep.reduce((s,f)=>s+f.seats_total,0);
+    const lf=seats?dep.reduce((s,f)=>s+f.seats_total-f.seats_available,0)/seats*100:0;
+    const route={},meth={};let revenue=0,fees=0;
+    pays.forEach(p=>{const f=fl(bm[p.booking_id].flight_id),k=f.origin+'–'+f.destination;revenue+=net(p);route[k]=(route[k]||0)+net(p);meth[p.method]=(meth[p.method]||0)+net(p);if(p.status!=='PAID')fees+=net(p)});
+    const mon={};for(let i=11;i>=0;i--){const x=new Date();x.setDate(1);x.setMonth(x.getMonth()-i);mon[x.getFullYear()+'-'+p2(x.getMonth()+1)]=0}
+    DB.payments.forEach(p=>{const k=p.paid_at.slice(0,7);if(k in mon)mon[k]+=net(p)});
+    const heat=Array.from({length:7},()=>[0,0,0,0,0]);
+    bks.forEach(b=>{if(b.status!=='CONFIRMED')return;const dt=toD(fl(b.flight_id).depart_at),h=dt.getHours();heat[dt.getDay()][h<9?0:h<12?1:h<15?2:h<18?3:4]++});
+    const sq=SQL_D(d);
+    logQ('GET','/api/admin/dashboard?days='+d,[sq.kpi,sq.trend,sq.route,sq.method,sq.heat],5,t0);
+    return {revenue,conf,cancel:bks.length?(100*uc/bks.length).toFixed(1):'0.0',lf:lf.toFixed(0),avg:conf?Math.round(revenue/Math.max(1,conf)):0,fees,routes:Object.entries(route).sort((a,b)=>b[1]-a[1]).slice(0,6),meth:Object.entries(meth).sort((a,b)=>b[1]-a[1]),mon:Object.entries(mon),heat,sq};
+  }
+  const mine=DB.bookings.filter(b=>b.user_id===u.id).map(b=>({...b,f:fl(b.flight_id),p:payOf(b.id)}));
+  const conf=mine.filter(b=>b.status==='CONFIRMED'),up=conf.filter(b=>b.f.depart_at>now).sort((a,b)=>a.f.depart_at.localeCompare(b.f.depart_at));
+  const alerts=[...up.filter(b=>b.f.status==='DELAYED').map(b=>({k:'warn',m:`${b.f.flight_no} ${b.f.origin} to ${b.f.destination} on ${fDay(b.f.depart_at)} is delayed by ${b.f.delay_min} minutes.`})),
+    ...mine.filter(b=>b.cancelled_by==='AIRLINE'&&b.f.depart_at>now).map(b=>({k:'bad',m:`${b.f.flight_no} ${b.f.origin} to ${b.f.destination} on ${fDay(b.f.depart_at)} was cancelled by the airline. ${inr(b.p.refund)} was refunded in full.`}))];
+  logQ('GET','/api/dashboard',[`SELECT b.pnr, b.seat, f.* FROM bookings b JOIN flights f ON f.id = b.flight_id\nWHERE b.user_id = ${u.id} AND b.status = 'CONFIRMED' AND f.depart_at > NOW()\nORDER BY f.depart_at ASC LIMIT 4;`,`SELECT SUM(p.amount) AS lifetime_spend FROM payments p JOIN bookings b ON b.id = p.booking_id\nWHERE b.user_id = ${u.id} AND b.status = 'CONFIRMED';  -- drives the loyalty tier`,`SELECT f.flight_no, f.status, f.delay_min FROM bookings b JOIN flights f ON f.id = b.flight_id\nWHERE b.user_id = ${u.id} AND f.depart_at > NOW() AND f.status <> 'SCHEDULED';  -- alerts`],3,t0);
+  return {ups:up.slice(0,4),upcoming:up.length,flown:conf.length-up.length,spent:conf.reduce((s,b)=>s+b.p.amount,0),alerts};
+}
+
+/* ============ forensics analysis ============ */
+const cutFor=y=>{const d=new Date();d.setFullYear(d.getFullYear()-y);return toS(d)};
+const tm=s=>toD(s).getTime()/6e4;
+function analyse(y){
+  const cut=cutFor(y),m={},ipUsers={},ipBk={},pay={};DB.payments.forEach(p=>pay[p.booking_id]=p);
+  const get=id=>m[id]||(m[id]={id,total:0,conf:0,canc:0,rate:0,spent:0,refunded:0,first:null,last:null,quick:0,ips:new Set(),devs:new Set(),times:[],fails:[],burst:0,failMax:0,shared:[],reasons:[],score:0,level:'Low'});
+  DB.users.filter(u=>u.role==='passenger').forEach(u=>get(u.id));
+  for(const b of DB.bookings){if(b.booked_at<cut||b.cancelled_by==='AIRLINE')continue;const s=get(b.user_id),p=pay[b.id];s.total++;
+    if(b.status==='CONFIRMED'){s.conf++;s.spent+=p.amount}else{s.canc++;s.refunded+=p.refund||0;if(b.cancelled_at&&toD(b.cancelled_at)-toD(b.booked_at)<=15*6e4)s.quick++}
+    s.ips.add(b.ip);s.devs.add(b.device);if(!s.first||b.booked_at<s.first)s.first=b.booked_at;if(!s.last||b.booked_at>s.last)s.last=b.booked_at;
+    s.times.push(tm(b.booked_at));(ipUsers[b.ip]=ipUsers[b.ip]||new Set()).add(b.user_id);ipBk[b.ip]=(ipBk[b.ip]||0)+1}
+  for(const a of DB.audit)if(a.event==='LOGIN_FAIL'&&a.user_id&&a.ts>=cut)get(a.user_id).fails.push(tm(a.ts));
+  const win=(arr,w)=>{arr.sort((a,b)=>a-b);let j=0,mx=0;for(let i=0;i<arr.length;i++){while(arr[i]-arr[j]>w)j++;mx=Math.max(mx,i-j+1)}return mx};
+  for(const ip in ipUsers)if(ipUsers[ip].size>=3)ipUsers[ip].forEach(id=>get(id).shared.push({ip,n:ipUsers[ip].size}));
+  for(const s of Object.values(m)){
+    s.rate=s.total?Math.round(100*s.canc/s.total):0;s.burst=win(s.times,60);s.failMax=win(s.fails,1440);
+    if(s.total>=8&&s.rate>=40){s.reasons.push(`${s.rate}% of ${s.total} bookings were cancelled`);s.score+=2}
+    if(s.quick>=2){s.reasons.push(`${s.quick} bookings cancelled within 15 minutes of booking`);s.score+=s.quick>=5?3:2}
+    if(s.shared.length){s.reasons.push(`Books from IP ${s.shared[0].ip}, shared by ${s.shared[0].n} accounts`);s.score+=2}
+    if(s.burst>=4){s.reasons.push(`${s.burst} bookings made inside one hour`);s.score+=1}
+    if(s.failMax>=5){s.reasons.push(`${s.failMax} failed logins within 24 hours`);s.score+=2;if(s.burst>=3){s.reasons.push('Bookings followed the failed logins closely, which fits an account takeover');s.score+=2}}
+    s.level=s.score>=4?'High':s.score>=2?'Medium':'Low';
+  }
+  return {map:m,list:Object.values(m),ipUsers,ipBk,cut,years:y};
+}
+const SQL_PAX=y=>`SELECT u.id, u.name, COUNT(b.id) AS bookings,
+  SUM(b.status = 'CANCELLED') AS cancelled,
+  ROUND(100.0 * SUM(b.status = 'CANCELLED') / COUNT(b.id), 0) AS cancel_pct,
+  SUM(CASE WHEN p.status = 'PAID' THEN p.amount ELSE 0 END) AS spent,
+  MAX(b.booked_at) AS last_booked
+FROM users u
+JOIN bookings b ON b.user_id = u.id
+JOIN payments p ON p.booking_id = b.id
+WHERE b.booked_at >= NOW() - INTERVAL '${y} years'
+  AND COALESCE(b.cancelled_by, '') <> 'AIRLINE'
+GROUP BY u.id
+ORDER BY bookings DESC;`;
+const SQL_F={
+ quick:`SELECT u.name, COUNT(*) AS quick_cancels
+FROM bookings b
+JOIN users u ON u.id = b.user_id
+WHERE b.status = 'CANCELLED' AND b.cancelled_by = 'USER'
+  AND b.cancelled_at - b.booked_at <= INTERVAL '15 minutes'
+GROUP BY u.name
+HAVING COUNT(*) >= 2
+ORDER BY quick_cancels DESC;`,
+ rate:`SELECT u.name, COUNT(*) AS total,
+  SUM(b.status = 'CANCELLED') AS cancelled,
+  ROUND(100.0 * SUM(b.status = 'CANCELLED') / COUNT(*), 0) AS cancel_pct
+FROM bookings b
+JOIN users u ON u.id = b.user_id
+WHERE b.booked_at >= NOW() - INTERVAL '5 years'
+  AND COALESCE(b.cancelled_by, '') <> 'AIRLINE'
+GROUP BY u.name
+HAVING COUNT(*) >= 8 AND cancel_pct >= 40
+ORDER BY cancel_pct DESC;`,
+ ip:`SELECT ip, COUNT(DISTINCT user_id) AS accounts, COUNT(*) AS bookings
+FROM bookings
+GROUP BY ip
+HAVING COUNT(DISTINCT user_id) >= 3
+ORDER BY accounts DESC;`,
+ burst:`SELECT a.user_id, MAX(c) AS bookings_in_one_hour
+FROM (
+  SELECT a.user_id, a.id, COUNT(*) AS c
+  FROM bookings a
+  JOIN bookings b ON b.user_id = a.user_id
+   AND b.booked_at BETWEEN a.booked_at AND a.booked_at + INTERVAL '60 minutes'
+  GROUP BY a.user_id, a.id
+) t
+GROUP BY user_id
+HAVING MAX(c) >= 4;`,
+ fail:`SELECT user_id, COUNT(*) AS failed_logins
+FROM audit_log
+WHERE event = 'LOGIN_FAIL'
+GROUP BY user_id, DATE(ts)
+HAVING COUNT(*) >= 5;`};
+const SQL_FLIGHTS=`SELECT flight_no, origin, destination, depart_at, status, delay_min,
+  seats_total - seats_available AS booked, price
+FROM flights
+WHERE depart_at > NOW() AND depart_at <= NOW() + INTERVAL '7 days'
+ORDER BY depart_at ASC;`;
+const SCHEMA=`users        id PK, email UNIQUE, role, status
+flights      id PK, flight_no, origin, destination, status, delay_min
+bookings     id PK, user_id FK -> users.id, flight_id FK -> flights.id
+payments     id PK, booking_id FK -> bookings.id, coupon -> coupons.code
+audit_log    id PK, user_id FK -> users.id (nullable)
+coupons      id PK, code UNIQUE
+case_notes   id PK, user_id FK -> users.id
+cases        id PK, user_id FK -> users.id, case_no UNIQUE, status
+evidence     id PK, case_id FK -> cases.id, hash_alg, hash
+custody_log  id PK, case_id FK -> cases.id, evidence_id FK -> evidence.id, prev_hash, hash
+findings     id PK, case_id FK -> cases.id, confidence`;
+
+/* ============ real-world data and cyber playbook ============ */
+const REAL=[{y:2021,lakh:838.14},{y:2022,lakh:1232.00},{y:2023,lakh:1520.32},{y:2024,lakh:1613.31},{y:2025,lakh:1669.46}];
+const REAL_2026=1105.30;
+const cyrb53=(str,seed=0)=>{let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0,ch;i<str.length;i++){ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (4294967296*(2097151&h2)+(h1>>>0)).toString(16)};
+function chainOf(n){let h='0';const out=[];const rows=DB.audit;for(let i=0;i<Math.min(n,rows.length);i++){const r=rows[i];h=cyrb53(h+'|'+r.id+'|'+r.ts+'|'+r.user_id+'|'+r.event+'|'+r.detail+'|'+r.ip);out.push(h)}return out}
+function opSeal(){
+  const t0=performance.now();audit('AUDIT_SEALED',S.user.id,'audit log sealed');
+  const rows=chainOf(DB.audit.length);
+  DB.seal={at:toS(new Date()),by:S.user.name,count:rows.length,head:rows[rows.length-1],rows};save();
+  logQ('POST','/api/admin/audit/seal',[`SELECT id, ts, user_id, event, detail, ip FROM audit_log ORDER BY id;  -- ${rows.length} rows`,`-- chain: h[i] = HASH(h[i-1] || row[i]); keep h[last] somewhere the app cannot rewrite\nINSERT INTO audit_seals (sealed_at, row_count, head_hash)\nVALUES ('${DB.seal.at}', ${rows.length}, '${DB.seal.head}');`],rows.length,t0);
+  return DB.seal;
+}
+function opVerify(){
+  const t0=performance.now(),sl=DB.seal,cur=chainOf(sl.count);let bad=-1;
+  for(let i=0;i<sl.count;i++){if(cur[i]!==sl.rows[i]){bad=i;break}}
+  const res=bad<0?{ok:true,rows:sl.count,extra:Math.max(0,DB.audit.length-sl.count)}:{ok:false,pos:bad,id:DB.audit[bad]?DB.audit[bad].id:sl.rows.length>cur.length?'(missing)':'?',rows:sl.count,missing:DB.audit.length<sl.count};
+  logQ('GET','/api/admin/audit/verify',[`-- recompute the chain over the first ${sl.count} rows and compare with the sealed hashes`,`SELECT head_hash FROM audit_seals ORDER BY sealed_at DESC LIMIT 1;  -- ${sl.head}`],sl.count,t0);
+  return res;
+}
+const PLAYBOOK=[
+{t:'Account takeover',sev:'High',
+ p:'Attackers try stolen passwords, or trick staff into a reset, then book flights or read data as the real customer.',
+ see:'Many failed logins, then a successful login from a new IP, then bookings within minutes.',
+ live:A=>`${A.list.filter(s=>s.failMax>=5).length} account(s) show this pattern. Open Vikram Tiwari.`,
+ fix:['Require MFA or passkeys, with extra checks on a new IP or device','Rate-limit logins, lock out after repeated failures, and block passwords found in breach lists','Make self-service reset prove identity. The 2025 WestJet intrusion reportedly abused a password reset','Revoke all sessions after any reset and notify the customer'],
+ fo:['Freeze the account, then copy the audit trail before anyone edits it','Build a timeline: first failure, first success, first booking, with IPs and devices','Refund fraudulent bookings and record every step in case notes']},
+{t:'Seat blocking and inventory hoarding',sev:'Medium',
+ p:'Someone books many seats and cancels moments later, so real customers see flights as full or pay higher fares.',
+ see:'Bursts of bookings, cancelled within minutes, often from one IP.',
+ live:A=>`${A.list.filter(s=>s.quick>=2).length} account(s) cancelled several bookings within 15 minutes.`,
+ fix:['Hold seats for a short timer and limit unpaid holds per account and per IP','Add a CAPTCHA or challenge when holds spike','Charge a small fee or block re-booking after repeated quick cancels'],
+ fo:['Compare booking and cancel timestamps per account','Group accounts by IP and device to find the operator','Suspend the accounts and note the evidence']},
+{t:'Many accounts, one operator',sev:'Medium',
+ p:'One person runs several accounts to dodge limits, abuse promos, or hide a pattern.',
+ see:'Three or more accounts booking from the same IP address or device.',
+ live:A=>`${Object.values(A.ipUsers).filter(x=>x.size>=3).length} IP address(es) shared by 3 or more accounts.`,
+ fix:['Add device fingerprints and velocity checks, not only IP','Cap promo and loyalty benefits per verified identity','Score risk at sign-up and re-check on each booking'],
+ fo:['Link accounts by IP, device, payment method and phone number','Check whether the accounts were created within a short window']},
+{t:'Payment fraud and card testing',sev:'High',
+ p:'Stolen cards are tried with small purchases first, then used for expensive tickets.',
+ see:'Many failed payments, the same card across accounts, chargebacks weeks later.',
+ live:()=>'Not modelled in the baseline dataset. Add a payment_attempts table to track it.',
+ fix:['Use 3-D Secure and tokenised card storage (PCI DSS scope stays small)','Limit failed attempts per card, account and IP','Hold high-risk tickets for manual review before issuing'],
+ fo:['Match chargebacks to bookings, IPs and devices','Block the card token and share indicators with the payment provider']},
+{t:'Promo code abuse',sev:'Low',
+ p:'Codes leak to coupon sites or are reused far beyond their intent.',
+ see:'A sudden spike in uses of one code, or one account redeeming it repeatedly.',
+ live:()=>`Codes: ${DB.coupons.length}, total uses ${DB.coupons.reduce((s,c)=>s+c.uses,0).toLocaleString('en-IN')}, inactive ${DB.coupons.filter(c=>!c.active).length}.`,
+ fix:['Make codes single-use per account with a minimum fare','Alert when uses of a code jump above its normal rate','Expire codes on a date, as MONSOON15 is here'],
+ fo:['Query payments by coupon and by account','Check whether redeemers share an IP or device']},
+{t:'Insider misuse',sev:'High',
+ p:'Staff with admin rights look up passengers without a reason, change data, or help an outsider.',
+ see:'Admin actions at odd hours, bulk lookups, edits that no ticket explains.',
+ live:()=>`Admin actions logged so far: ${DB.audit.filter(a=>/^(FLIGHT_|ACCOUNT_|AUDIT_)/.test(a.event)).length}.`,
+ fix:['Least privilege: separate support, finance and admin roles','Log every admin read and write, and review the log weekly','Require a second approver for suspensions, refunds and exports'],
+ fo:['Pull the actor\'s audit events for the period','Compare them with tickets and approvals, then interview with HR present']},
+{t:'Third-party and supply-chain compromise',sev:'High',
+ p:'The attacker breaks into a vendor that holds your passengers\' data instead of attacking you.',
+ see:'Unusual access from a vendor account, bulk exports, or a vendor telling you late.',
+ live:()=>'Real cases: SITA (2021), Qantas contact-centre platform (2025), Collins Aerospace (2025). See Real incidents.',
+ fix:['Share only the fields a vendor needs, and use scoped, expiring API tokens','Require breach notice in contracts, with a clear deadline','Monitor vendor access and keep a manual fallback for check-in'],
+ fo:['Ask the vendor for logs and the list of affected records straight away','Map which of your passengers were in the vendor system']},
+{t:'Ransomware',sev:'High',
+ p:'Malware encrypts systems and the attacker demands payment, often after stealing data first.',
+ see:'Mass file changes, disabled backups, sudden failures across check-in and boarding.',
+ live:()=>'Real case: Collins Aerospace MUSE, September 2025, manual check-in at several European airports.',
+ fix:['Keep offline or immutable backups and test restores (3-2-1 rule)','Segment networks so one infected server cannot reach everything','Patch exposed systems, use endpoint detection, and rehearse manual procedures'],
+ fo:['Isolate affected machines but keep them powered for memory capture','Preserve ransom notes, hashes and logs, and keep a chain of custody','Report to the national CERT and your regulator']},
+{t:'Passenger data breach',sev:'High',
+ p:'Names, passport numbers, contact details or card data leak and are sold or used for fraud.',
+ see:'Large exports, odd database queries, data appearing on leak sites.',
+ live:()=>'Real case: about 4.5 million Air India passengers affected through SITA (2021).',
+ fix:['Encrypt data at rest and in transit, and tokenise card and passport numbers','Delete what you no longer need. Less data means a smaller breach','Prepare a notification plan. India\'s CERT-In directions set a short reporting window, so check the current text'],
+ fo:['Scope the breach: which tables, which date range, how many people','Keep the evidence read-only and document each step','Notify affected people with clear advice, such as changing passwords']},
+{t:'Bots and denial of service',sev:'Medium',
+ p:'Scrapers hammer the fare search, or floods knock the site offline on a sale day.',
+ see:'Thousands of searches per minute from a few IPs, with no bookings.',
+ live:()=>'Not modelled in the baseline dataset. A production deployment would surface this in the server security-event stream.',
+ fix:['Put a WAF and rate limits in front of search and login','Cache fare results for a few seconds','Use bot detection and a CDN with DDoS protection'],
+ fo:['Group requests by IP, user agent and path','Share indicators with your provider and block ranges']},
+{t:'Phishing and fake booking sites',sev:'Medium',
+ p:'Criminals copy the airline site or email customers pretending to be support, often right after a breach.',
+ see:'Customer complaints, look-alike domains, refund scams.',
+ live:()=>'After the Qantas breach the airline warned customers about scammers impersonating it.',
+ fix:['Set SPF, DKIM and DMARC so spoofed email is rejected','Monitor for look-alike domains and request takedowns','Tell customers what you will never ask for'],
+ fo:['Collect the phishing emails with full headers and URLs','Take down the domain and report it to the registrar and CERT']},
+{t:'Log tampering',sev:'High',
+ p:'After an intrusion, the attacker or an insider edits or deletes logs to hide what happened.',
+ see:'Gaps in the audit trail, or rows that changed after the fact.',
+ live:()=>DB.seal?`Audit log sealed at ${DB.seal.at}, ${DB.seal.count.toLocaleString('en-IN')} rows. Verify it on the Log integrity tab.`:'Not sealed yet. Open the Log integrity tab.',
+ fix:['Chain each log row to the previous one with a hash, and store the head elsewhere','Ship logs to write-once storage or a SIEM the app cannot edit','Alert when the log stops or the chain breaks'],
+ fo:['Verify the chain before trusting any timeline','Compare with copies in the SIEM or backups']}
+];
+const INCIDENTS=[
+{d:'Feb to May 2021',o:'SITA and Air India',w:'A breach at the passenger service system provider SITA exposed data of about 4.5 million Air India passengers registered between August 2011 and February 2021. Details included names, dates of birth, contacts, passport and ticket data, and card data without CVV.',l:'Your vendor\'s breach is your breach. Minimise what vendors hold, and demand fast notice.'},
+{d:'June 2025',o:'WestJet',w:'Attackers reportedly used a self-service password reset to take over an employee account, then reached the network. Public reports later put customer data theft near 1.2 million people.',l:'Password reset flows are an attack path. Verify identity strongly and watch resets.'},
+{d:'June 2025',o:'Hawaiian Airlines',w:'The airline reported a cybersecurity event on 26 June 2025. The FBI warned that the Scattered Spider group had begun targeting aviation.',l:'Share threat warnings quickly, and rehearse response before the call comes.'},
+{d:'June to July 2025',o:'Qantas',w:'A caller posing as IT support reportedly persuaded a call-centre employee to connect a data-extraction tool to a customer platform. About 5.7 million unique customer records were affected. Qantas detected it on 30 June and notified the regulator on 2 July. Passport and card data were not on that platform.',l:'Social engineering beats technical controls. Train staff, limit what call-centre tools can export, and keep sensitive data out of them.'},
+{d:'September 2025',o:'Collins Aerospace MUSE',w:'Ransomware on the MUSE check-in platform forced manual processing at Heathrow, Brussels and Berlin, and Dublin was affected too. One report says boarding-pass data for about 3.8 million Dublin passengers was exposed. Reports differ on which group was responsible.',l:'Shared platforms concentrate risk. Keep a tested manual fallback and offline backups.'}
+];
+
+/* ============ digital forensics lab ============ */
+const pad=(n,w)=>String(n).padStart(w,'0');
+const INTEL=[['185.220.101.','Range often used by Tor exit relays. Check current threat intel before relying on this.'],['103.77.12.','Shared by three accounts in the baseline dataset.']];
+const intel=ip=>{const m=INTEL.find(([p])=>String(ip).startsWith(p));return m?m[1]:''};
+async function sha256(str){
+  try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(str));return {alg:'SHA-256',hex:[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}}
+  catch(e){throw new Error('Web Crypto SHA-256 is unavailable. Open this app on localhost or HTTPS, then retry. No weaker fallback is used for evidence integrity.')}
+}
+const EV_TYPES={account:'Account record',bookings:'Bookings',payments:'Payments',audit_log:'Audit log'};
+function evRows(type,uid){
+  if(type==='bookings')return DB.bookings.filter(b=>b.user_id===uid).map(b=>({...b}));
+  if(type==='payments'){const ids=new Set(DB.bookings.filter(b=>b.user_id===uid).map(b=>b.id));return DB.payments.filter(p=>ids.has(p.booking_id)).map(p=>({...p}))}
+  if(type==='audit_log')return DB.audit.filter(a=>a.user_id===uid).map(a=>({...a}));
+  const u=usr(uid);return [{id:u.id,name:u.name,email:u.email,role:u.role,status:u.status,created_at:u.created_at}];
+}
+const evSql=(type,uid)=>type==='bookings'?`SELECT * FROM bookings WHERE user_id = ${uid} ORDER BY id;`:type==='payments'?`SELECT p.* FROM payments p JOIN bookings b ON b.id = p.booking_id\nWHERE b.user_id = ${uid} ORDER BY p.id;`:type==='audit_log'?`SELECT * FROM audit_log WHERE user_id = ${uid} ORDER BY id;`:`SELECT id, name, email, role, status, created_at FROM users WHERE id = ${uid};`;
+const canon=rows=>JSON.stringify(rows);
+function custody(caseId,evId,action,detail){
+  const list=DB.custody.filter(c=>c.case_id===caseId),prev=list.length?list[list.length-1].h:'0';
+  const e={id:nextId('custody'),case_id:caseId,evidence_id:evId,ts:toS(new Date()),actor:S.user.name,action,detail,prev};
+  e.h=cyrb53(e.prev+'|'+e.ts+'|'+e.actor+'|'+e.action+'|'+e.detail+'|'+e.evidence_id);DB.custody.push(e);touch('custody_log',e.id);return e;
+}
+function custodyOk(caseId){
+  const list=DB.custody.filter(c=>c.case_id===caseId);let prev='0';
+  for(let i=0;i<list.length;i++){const e=list[i];if(e.prev!==prev||e.h!==cyrb53(e.prev+'|'+e.ts+'|'+e.actor+'|'+e.action+'|'+e.detail+'|'+e.evidence_id))return {ok:false,at:i+1};prev=e.h}
+  return {ok:true,n:list.length};
+}
+const q1=s=>String(s).replace(/'/g,"''");
+function opOpenCase(uid,title,reason){
+  const t0=performance.now(),id=nextId('cases'),c={id,case_no:'CASE-'+pad(id,4),user_id:uid,title,reason,status:'OPEN',examiner:S.user.name,opened_at:toS(new Date()),closed_at:null};
+  DB.cases.push(c);touch('cases',id);custody(id,null,'CASE_OPENED',`${c.case_no} opened for ${usr(uid).name}`);
+  const a=audit('CASE_OPENED',S.user.id,c.case_no+' for account '+uid);save();
+  logQ('POST','/api/lab/cases',['BEGIN;',`INSERT INTO cases (case_no, user_id, title, reason, status, examiner, opened_at)\nVALUES ('${c.case_no}', ${uid}, '${q1(title)}', '${q1(reason).slice(0,60)}', 'OPEN', '${c.examiner}', '${c.opened_at}');`,`INSERT INTO custody_log (case_id, action, actor, ts, prev_hash, hash)\nVALUES (${id}, 'CASE_OPENED', '${c.examiner}', '${c.opened_at}', '0', '...');`,auditSql(a),'COMMIT;'],3,t0);
+  return c;
+}
+async function opAcquire(caseId,type){
+  const t0=performance.now(),c=DB.cases.find(x=>x.id===caseId),rows=evRows(type,c.user_id),json=canon(rows),h=await sha256(json);
+  const id=nextId('evidence'),n=DB.evidence.filter(e=>e.case_id===caseId).length+1;
+  const ev={id,case_id:caseId,item:'EV-'+pad(n,3),type,count:rows.length,bytes:json.length,alg:h.alg,sha:h.hex,acquired_at:toS(new Date()),acquired_by:S.user.name,last_check:null,rows};
+  DB.evidence.push(ev);touch('evidence',id);
+  custody(caseId,id,'EVIDENCE_ACQUIRED',`${ev.item} ${EV_TYPES[type]}, ${rows.length} rows, ${h.alg} ${h.hex.slice(0,16)}`);
+  const a=audit('EVIDENCE_ACQUIRED',S.user.id,c.case_no+' '+ev.item);save();
+  logQ('POST','/api/lab/cases/'+caseId+'/evidence',['BEGIN;',evSql(type,c.user_id)+`\n-- read-only SELECT, ${rows.length} rows copied, source tables not modified`,`INSERT INTO evidence (case_id, item, type, row_count, bytes, hash_alg, hash, acquired_at, acquired_by)\nVALUES (${caseId}, '${ev.item}', '${type}', ${rows.length}, ${ev.bytes}, '${h.alg}', '${h.hex}', '${ev.acquired_at}', '${ev.acquired_by}');`,`INSERT INTO custody_log (case_id, evidence_id, action, actor, ts, prev_hash, hash)\nVALUES (${caseId}, ${id}, 'EVIDENCE_ACQUIRED', '${ev.acquired_by}', '${ev.acquired_at}', '...', '...');`,auditSql(a),'COMMIT;'],3,t0);
+  return ev;
+}
+async function opVerifyEv(evId){
+  const t0=performance.now(),ev=DB.evidence.find(e=>e.id===evId),c=DB.cases.find(x=>x.id===ev.case_id);
+  const h1=await sha256(canon(ev.rows)),live=evRows(ev.type,c.user_id),h2=await sha256(canon(live));
+  const res={copyOk:h1.hex===ev.sha,liveSame:h2.hex===ev.sha,liveCount:live.length,at:toS(new Date())};
+  ev.last_check=res.at;
+  custody(c.id,evId,'EVIDENCE_VERIFIED',`${ev.item}: copy ${res.copyOk?'matches':'DOES NOT MATCH'} the recorded hash; source ${res.liveSame?'unchanged':'changed ('+live.length+' rows now, '+ev.count+' at acquisition)'}`);save();
+  S.evRes[evId]=res;
+  logQ('POST','/api/lab/evidence/'+evId+'/verify',[`-- recompute ${ev.alg} over the stored copy\nSELECT hash FROM evidence WHERE id = ${evId};  -- ${ev.sha.slice(0,16)}...`,evSql(ev.type,c.user_id)+'\n-- recompute the hash over the live rows and compare',`INSERT INTO custody_log (case_id, evidence_id, action, ...) VALUES (${c.id}, ${evId}, 'EVIDENCE_VERIFIED', ...);`],2,t0);
+  return res;
+}
+function opFinding(caseId,text,conf,evId,key){
+  const t0=performance.now(),id=nextId('findings'),f={id,case_id:caseId,evidence_id:evId||null,confidence:conf,text,key:key||null,author:S.user.name,ts:toS(new Date())};
+  DB.findings.push(f);touch('findings',id);custody(caseId,evId||null,'FINDING_RECORDED',`${conf}: ${text.slice(0,70)}`);save();
+  logQ('POST','/api/lab/cases/'+caseId+'/findings',[`INSERT INTO findings (case_id, evidence_id, confidence, text, author, ts)\nVALUES (${caseId}, ${evId||'NULL'}, '${conf}', '${q1(text).slice(0,70)}...', '${f.author}', '${f.ts}');`],1,t0);
+  return f;
+}
+function opCloseCase(id){
+  const t0=performance.now(),c=DB.cases.find(x=>x.id===id);c.status='CLOSED';c.closed_at=toS(new Date());touch('cases',id);custody(id,null,'CASE_CLOSED',c.case_no+' closed, evidence now read-only');
+  const a=audit('CASE_CLOSED',S.user.id,c.case_no);save();
+  logQ('POST','/api/lab/cases/'+id+'/close',['BEGIN;',`UPDATE cases SET status = 'CLOSED', closed_at = '${c.closed_at}' WHERE id = ${id};`,`INSERT INTO custody_log (case_id, action, ...) VALUES (${id}, 'CASE_CLOSED', ...);`,auditSql(a),'COMMIT;'],2,t0);
+}
+function examine(c){
+  const evs=DB.evidence.filter(e=>e.case_id===c.id),get=t=>{const e=evs.find(x=>x.type===t);return e?e.rows:[]};
+  const bk=get('bookings'),au=get('audit_log'),pay=get('payments');
+  const ipc={};bk.forEach(b=>{ipc[b.ip]=(ipc[b.ip]||0)+1});
+  const top=Object.entries(ipc).sort((a,b)=>b[1]-a[1])[0],base=top?top[0]:null;
+  const byPnr={};bk.forEach(b=>byPnr[b.pnr]=b);
+  const ev=[];
+  if(au.length)au.forEach(a=>ev.push({ts:a.ts,src:'audit_log',ev:a.event,detail:a.detail,ip:a.ip}));
+  else bk.forEach(b=>{ev.push({ts:b.booked_at,src:'bookings',ev:'BOOKING_CREATED',detail:b.pnr+' seat '+b.seat,ip:b.ip});if(b.cancelled_at&&b.cancelled_by!=='AIRLINE')ev.push({ts:b.cancelled_at,src:'bookings',ev:'BOOKING_CANCELLED',detail:b.pnr,ip:b.ip})});
+  ev.sort((a,b)=>a.ts.localeCompare(b.ts));
+  let fails=0,takeover=null,takeIp=null;
+  ev.forEach(e=>{
+    e.flag='';e.note='';
+    if(e.ev==='LOGIN_FAIL'){e.flag='warn';fails++}
+    else if(e.ev==='LOGIN_OK'){if(fails>=3&&base&&e.ip!==base){e.flag='hot';e.note='Success from an unfamiliar IP after '+fails+' failed logins';takeover=toD(e.ts).getTime();takeIp=e.ip}fails=0}
+    else if(e.ev==='BOOKING_CREATED'&&takeover&&e.ip===takeIp&&toD(e.ts).getTime()-takeover<=3600e3){e.flag='hot';e.note='Booked from the suspect IP soon after the takeover login'}
+    else if(e.ev==='BOOKING_CANCELLED'){const b=byPnr[(e.detail||'').split(' ')[0]];if(b&&toD(e.ts)-toD(b.booked_at)<=15*6e4){e.flag='hot';e.note='Cancelled within 15 minutes of booking'}}
+  });
+  const io={};
+  ev.forEach(e=>{if(!e.ip)return;const o=io[e.ip]||(io[e.ip]={ip:e.ip,n:0,first:e.ts,last:e.ts});o.n++;o.last=e.ts});
+  const iocs=Object.values(io).map(o=>({...o,usual:o.ip===base,note:intel(o.ip)})).sort((a,b)=>(a.usual===b.usual?0:a.usual?1:-1)||b.n-a.n);
+  const sugg=[];
+  const ft=ev.filter(e=>e.ev==='LOGIN_FAIL').map(e=>tm(e.ts)).sort((a,b)=>a-b);let j=0,fm=0;for(let i=0;i<ft.length;i++){while(ft[i]-ft[j]>1440)j++;fm=Math.max(fm,i-j+1)}
+  const failIps=new Set(ev.filter(e=>e.ev==='LOGIN_FAIL').map(e=>e.ip));
+  const hotLogin=ev.find(e=>e.flag==='hot'&&e.ev==='LOGIN_OK');
+  if(fm>=5)sugg.push({key:'ato',conf:hotLogin?'High':'Medium',text:`${fm} failed logins within 24 hours from ${failIps.size} different IP address(es)${hotLogin?`, followed by a successful login from ${hotLogin.ip}, which is not the account's usual IP (${base||'unknown'})`:''}. This fits credential stuffing or account takeover.`});
+  const tk=ev.filter(e=>e.flag==='hot'&&e.ev==='BOOKING_CREATED');
+  if(tk.length){const pn=new Set(tk.map(e=>e.detail.split(' ')[0])),ids=new Set(bk.filter(b=>pn.has(b.pnr)).map(b=>b.id)),amt=pay.filter(p=>ids.has(p.booking_id)).reduce((s,p)=>s+p.amount,0);
+    sugg.push({key:'tkb',conf:'High',text:`${tk.length} booking(s) were made from the suspect IP within an hour of the takeover login${pay.length?', worth '+inr(amt)+' in payments':''}. Treat them as unauthorised until the passenger confirms otherwise.`})}
+  const qc=ev.filter(e=>e.flag==='hot'&&e.ev==='BOOKING_CANCELLED').length;
+  if(qc>=2)sugg.push({key:'qc',conf:qc>=5?'High':'Medium',text:`${qc} bookings were cancelled within 15 minutes of being made, a pattern linked to seat blocking.`});
+  const bt=ev.filter(e=>e.ev==='BOOKING_CREATED').map(e=>tm(e.ts)).sort((a,b)=>a-b);let j2=0,bm=0;for(let i=0;i<bt.length;i++){while(bt[i]-bt[j2]>60)j2++;bm=Math.max(bm,i-j2+1)}
+  if(bm>=4&&!tk.length)sugg.push({key:'burst',conf:'Medium',text:`Up to ${bm} bookings were created inside a single hour.`});
+  iocs.forEach(o=>{const users=new Set(DB.bookings.filter(b=>b.ip===o.ip).map(b=>b.user_id));if(users.size>=3)sugg.push({key:'ip'+o.ip,conf:'Medium',text:`IP ${o.ip} was also used by ${users.size-1} other account(s) in the live database. This is a cross-case lookup and is not part of the acquired copy.`})});
+  const rate=bk.length>=8?Math.round(100*bk.filter(b=>b.status==='CANCELLED'&&b.cancelled_by!=='AIRLINE').length/bk.length):0;
+  if(rate>=40)sugg.push({key:'rate',conf:'Medium',text:`${rate}% of ${bk.length} bookings were cancelled by the passenger.`});
+  return {ev,iocs,base,sugg,devices:[...new Set(bk.map(b=>b.device))],has:{bookings:!!bk.length,audit:!!au.length,payments:!!pay.length}};
+}
+function reportSections(c){
+  const u=usr(c.user_id),evs=DB.evidence.filter(e=>e.case_id===c.id),cu=DB.custody.filter(x=>x.case_id===c.id),fd=DB.findings.filter(f=>f.case_id===c.id),X=examine(c),co=custodyOk(c.id);
+  const hot=X.ev.filter(e=>e.flag==='hot');
+  return [
+   {h:'1. Case summary',kv:[['Case number',c.case_no],['Title',c.title],['Status',c.status+(c.closed_at?' (closed '+c.closed_at+')':'')],['Examiner',c.examiner],['Opened',c.opened_at],['Subject account',`${u.name}, ${u.email}, status ${u.status}`],['Reason for examination',c.reason||'Not stated']]},
+   {h:'2. Method',p:'Work followed the four phases in NIST SP 800-86 (collection, examination, analysis, reporting) and the preservation steps in ISO/IEC 27037: read-only copies of the evidence, a cryptographic hash for each copy, a chained custody log, and analysis done on the copies, not on live data.'},
+   {h:'3. Evidence items',table:{head:['Item','Type','Rows','Hash algorithm','Hash value','Acquired'],rows:evs.map(e=>[e.item,EV_TYPES[e.type],e.count,e.alg,e.sha,e.acquired_at+' by '+e.acquired_by])}},
+   {h:'4. Chain of custody',p:`${cu.length} entries. The custody chain is ${co.ok?'intact':'BROKEN at entry '+co.at}.`,table:{head:['Time','Actor','Action','Detail'],rows:cu.map(x=>[x.ts,x.actor,x.action,x.detail])}},
+   {h:'5. Key observations',p:`${X.ev.length} events were rebuilt into a timeline and ${X.ev.filter(e=>e.flag).length} were flagged.${X.ev.length?' Events run from '+X.ev[0].ts+' to '+X.ev[X.ev.length-1].ts+'.':''}`,table:hot.length?{head:['Time','Event','Detail','IP','Why flagged'],rows:hot.slice(0,15).map(e=>[e.ts,e.ev,e.detail,e.ip,e.note])}:null},
+   {h:'6. Indicators of compromise',table:{head:['IP address','Events','First seen','Last seen','Usual IP','Note'],rows:X.iocs.map(o=>[o.ip,o.n,o.first,o.last,o.usual?'Yes':'No',o.note||''])}},
+   {h:'7. Findings',list:fd.length?fd.map(f=>`[${f.confidence}] ${f.text}`):['No findings have been recorded yet.']},
+   {h:'8. Limitations',list:['The included baseline dataset contains synthetic operational records for controlled validation.','An IP address shows where traffic came from, not who was at the keyboard. Attribution needs more evidence.','A hash proves a copy is unchanged since acquisition. It does not prove the source data was correct when recorded.','This report is not legal advice.']},
+   {h:'9. Declaration',p:`Prepared by ${c.examiner}. In India, electronic records are generally presented with a certificate under Section 63(4) of the Bharatiya Sakshya Adhiniyam, 2023, which replaced Section 65B of the Evidence Act from 1 July 2024. The certificate includes hash values and expert certification, and the hash values in section 3 are provided for that purpose. Confirm the current format and who must sign with legal counsel.`}
+  ];
+}
+function reportHtml(secs){
+  return secs.map(s=>`<div style="margin-top:18px"><h3>${esc(s.h)}</h3>${s.p?`<p style="margin:6px 0">${esc(s.p)}</p>`:''}${s.kv?tbl(['Field','Value'],s.kv.map(r=>r.map(esc))):''}${s.list?`<ul style="margin:6px 0;padding-left:20px">${s.list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${s.table?tbl(s.table.head,s.table.rows.map(r=>r.map(esc))):''}</div>`).join('');
+}
+function reportTxt(c){
+  const L=['DIGITAL FORENSIC EXAMINATION REPORT','Flight Ledger, airline reservation system with a digital forensics module',''];
+  reportSections(c).forEach(s=>{L.push(s.h.toUpperCase());if(s.p)L.push(s.p);if(s.kv)s.kv.forEach(r=>L.push(r[0]+': '+r[1]));if(s.list)s.list.forEach(x=>L.push('- '+x));if(s.table)s.table.rows.forEach(r=>L.push('- '+r.join(' | ')));L.push('')});
+  return L.join('\n');
+}
+function downloadJson(filename,obj){
+  const blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function caseManifest(c){
+  const evs=DB.evidence.filter(e=>e.case_id===c.id),cu=DB.custody.filter(x=>x.case_id===c.id),fd=DB.findings.filter(f=>f.case_id===c.id),co=custodyOk(c.id);
+  return {manifest_type:'Flight Ledger forensic case manifest',generated_at:toS(new Date()),notice:'Browser workspace export. Independently authenticate source records and follow applicable evidence-handling requirements before formal use.',case:{case_no:c.case_no,title:c.title,status:c.status,subject_user_id:c.user_id,examiner:c.examiner,opened_at:c.opened_at,closed_at:c.closed_at,reason:c.reason},evidence:evs.map(e=>({item:e.item,type:e.type,row_count:e.count,byte_count:e.bytes,hash_algorithm:e.alg,sha256:e.sha,acquired_at:e.acquired_at,acquired_by:e.acquired_by,stored_copy:e.rows})),chain_of_custody:{verification:co,entries:cu},findings:fd,timeline:examine(c).ev};
+}
+
+/* ============ state ============ */
+const S={user:null,view:'dash',auth:{mode:'in',email:'',err:''},data:null,trips:null,tripF:'up',open:new Set(),
+  book:{from:'MAA',to:'BLR',date:'',sort:'time',results:null,sql:'',flight:null,taken:[],seat:null,name:'',method:'UPI',bag:false,meal:false,cpText:'',couponOk:null,cpMsg:'',step:'search',tx:null,shown:0,done:null},
+  tab:'bookings',pre:'rev',consoleOut:null,logN:6,ip:'',dev:/iPhone|iPad/.test(navigator.userAgent)?'iOS':/Android/.test(navigator.userAgent)?'Android':'Desktop browser',
+  pax:{years:5,q:'',sort:'total'},A:null,caseId:null,adm:365,fl:{range:'up',q:''},modal:null,tier:null,fx:'signals',integ:null,tamper:null,lab:{caseId:null,flagOnly:true},evRes:{},evTamper:null,remoteSOC:null};
+
+function flightRows(){
+  const now=toS(new Date()),q=S.fl.q.toUpperCase().replace(/[\s-]/g,''),end=toS(mk(7,23,59));
+  let r=DB.flights.filter(f=>S.fl.range==='up'?(f.depart_at>now&&f.depart_at<=end):S.fl.range==='all'?f.depart_at>now:(f.depart_at<=now&&f.depart_at>=toS(mk(-14,0))));
+  if(q)r=r.filter(f=>(f.flight_no+f.origin+f.destination).includes(q));
+  r.sort((a,b)=>S.fl.range==='past'?b.depart_at.localeCompare(a.depart_at):a.depart_at.localeCompare(b.depart_at));
+  return r;
+}
+function go(v){
+  S.view=v;const t0=performance.now();
+  if(S.user&&S.user.role==='passenger')refreshTier();
+  if(v==='dash')S.data=opDash();
+  if(v==='trips')S.trips=opTrips();
+  if((v==='soc'||(v==='dash'&&S.user?.role==='analyst'))&&API_TOKEN)apiRequest('/api/soc/alerts').then(x=>{S.remoteSOC=x;render()}).catch(()=>{S.remoteSOC=null});
+  if(v==='pax'){S.A=analyse(S.pax.years);logQ('GET','/api/admin/passengers',[SQL_PAX(S.pax.years)],S.A.list.filter(s=>s.total).length,t0)}
+  if(v==='forensics'){S.A=analyse(5);logQ('GET','/api/admin/forensics',Object.values(SQL_F),S.A.list.filter(s=>s.score>=2).length,t0)}
+  if(v==='case'){const id=S.caseId;logQ('GET','/api/admin/passengers/'+id,[`SELECT b.booked_at, f.origin, f.destination, b.seat, b.status, b.cancelled_at, b.ip, b.device\nFROM bookings b JOIN flights f ON f.id = b.flight_id\nWHERE b.user_id = ${id}\nORDER BY b.booked_at DESC LIMIT 40;`,`SELECT ts, event, detail, ip FROM audit_log\nWHERE user_id = ${id}\nORDER BY ts DESC LIMIT 15;`,`SELECT author, ts, note FROM case_notes\nWHERE user_id = ${id}\nORDER BY ts DESC;`],3,t0)}
+  if(v==='flights')logQ('GET','/api/admin/flights',[SQL_FLIGHTS],flightRows().length,t0);
+  render();window.scrollTo(0,0);
+  setTimeout(()=>{TOUCH=new Set()},0);
+}
+
+/* ============ view parts ============ */
+const sqlBlock=(title,sql)=>`<details><summary>${title}</summary><pre class="term">${hl(sql)}</pre></details>`;
+function passCard(b,f,extra=''){
+  const st=b.status!=='CONFIRMED'?'Cancelled':f.status==='DELAYED'?'Delayed '+f.delay_min+' min':f.status==='CANCELLED'?'Cancelled':'Confirmed';
+  return `<div class="pass"><div class="pass-main">
+    <div class="pass-top"><span>Flight Ledger</span><span>${f.flight_no} · ${fDay(f.depart_at)}</span></div>
+    <div class="route"><div><b>${f.origin}</b><small>${AP[f.origin]}</small></div><div class="pl">✈</div><div><b>${f.destination}</b><small>${AP[f.destination]}</small></div></div>
+    <div class="meta"><div><small>Passenger</small><b>${esc(b.passenger_name)}</b></div><div><small>Departs</small><b>${fTime(f.status==='DELAYED'?addMin(f.depart_at,f.delay_min):f.depart_at)}</b></div><div><small>Arrives</small><b>${fTime(f.status==='DELAYED'?addMin(f.arrive_at,f.delay_min):f.arrive_at)}</b></div>
+    <div><small>Seat</small><b>${b.seat}</b></div><div><small>Gate</small><b>${'ABCD'[f.id%4]}${f.id%12+1}</b></div><div><small>Status</small><b>${st}</b></div></div></div>
+    <div class="stub"><div><small class="muted">PNR</small><div class="pnr">${b.pnr}</div></div><div class="bar" aria-hidden="true"></div>${extra}</div></div>`;
+}
+const tbl=(head,rows)=>`<div class="scroll"><table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${head.length}">No accounts match.</td></tr>`}</tbody></table></div>`;
+const uName=id=>usr(id).name;
+const uL=id=>`<button class="lk" data-act="case" data-id="${id}">${esc(uName(id))}</button>`;
+const lvl=l=>`<span class="tag ${l==='High'?'no':l==='Medium'?'wait':'ok'}">${l}</span>`;
+const held=b=>{if(!b.cancelled_at)return '–';const m=Math.round((toD(b.cancelled_at)-toD(b.booked_at))/6e4);return m<60?m+' min':m<2880?Math.round(m/60)+' h':Math.round(m/1440)+' days'};
+const tierCard=t=>`<div class="card sec"><div class="req-h" style="justify-content:space-between"><h3>${t.name} member</h3><span class="muted small">${t.pts.toLocaleString('en-IN')} points</span></div><div class="prog" role="progressbar" aria-valuenow="${t.pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${t.pct}%"></i></div><p class="hint">${t.next?inr(t.need)+' more spend to reach '+t.next+'.':'You are at the top tier.'}${t.rate?' You save '+t.rate+'% on base fares.':''}</p></div>`;
+
+function loginView(){
+  const a=S.auth, up=a.mode==='up';
+  return `<div class="wrap login"><div class="hero">
+    <div class="flap" aria-hidden="true">${'FLIGHT'.split('').map(c=>`<i>${c}</i>`).join('')}</div>
+    <div style="margin-bottom:12px"><span class="tag ok">Security Operations & Digital Forensics</span></div>
+    <h1>Book a seat.<br>Then investigate the trail.</h1>
+    <p>An airline booking system with a built-in forensic lab. Sign in as admin to hunt for fraud, preserve evidence and write a case report.</p></div>
+    <div class="card" style="max-width:440px">
+      <div class="tabs2" role="tablist"><button class="${up?'':'on'}" data-act="mode" data-m="in">Sign in</button><button class="${up?'on':''}" data-act="mode" data-m="up">Create account</button></div>
+      ${a.err?`<p class="err" role="alert">${esc(a.err)}</p>`:''}
+      ${up?`<label class="field"><span>Full name</span><input class="inp" id="f-name" autocomplete="name"></label>`:''}
+      <label class="field"><span>Email</span><input class="inp" id="f-email" type="email" autocomplete="email" value="${esc(a.email)}"></label>
+      <label class="field"><span>Password</span><input class="inp" id="f-pw" type="password" autocomplete="${up?'new-password':'current-password'}"></label>
+      <button class="btn accent" style="width:100%" data-act="${up?'register':'login'}">${up?'Create account':'Sign in'}</button>
+    </div></div>`;
+}
+
+function trendSvg(mon){
+  const W=600,H=140,max=Math.max(...mon.map(m=>m[1]),1),step=W/(mon.length-1);
+  const pts=mon.map((m,i)=>[i*step,H-8-(m[1]/max)*(H-28)]),line=pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+  return `<svg viewBox="0 0 ${W} ${H+22}" role="img" aria-label="Net revenue by month, last 12 months" style="width:100%;height:auto"><polygon points="0,${H} ${line} ${W},${H}" fill="var(--teal)" opacity=".15"/><polyline points="${line}" fill="none" stroke="var(--teal)" stroke-width="2.5" stroke-linejoin="round"/>${pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="var(--teal)"/>`).join('')}${mon.map((m,i)=>i%2===0?`<text x="${i*step}" y="${H+16}" font-size="12" fill="var(--muted)" text-anchor="${i===0?'start':'middle'}">${MON[+m[0].slice(5)-1]}</text>`:'').join('')}</svg>`;
+}
+function heatHtml(h){
+  const mx=Math.max(...h.flat(),1),bands=['Early','Morning','Midday','Afternoon','Evening'];
+  return `<div class="heat"><span></span>${bands.map(b=>`<small>${b}</small>`).join('')}${[1,2,3,4,5,6,0].map(d=>`<small>${DOW[d]}</small>${h[d].map(v=>`<i title="${v} bookings" style="background:color-mix(in srgb,var(--teal) ${Math.round(v/mx*70)}%,transparent)">${v}</i>`).join('')}`).join('')}</div>`;
+}
+
+function dashView(){
+  const d=S.data;
+  if(S.user.role==='analyst'){
+    const alerts=S.remoteSOC?.alerts||[];
+    return `<h2>Security operations</h2><p class="muted">Analyst workspace for alert triage, event integrity review and digital-forensics investigations.</p><div class="grid2 sec"><div class="card"><h3>Active detection signals</h3><div class="metric">${alerts.length}</div><p class="hint">Current rolling-window alerts from the security event service.</p><button class="btn" data-act="go" data-v="soc">Open SOC Monitor</button></div><div class="card"><h3>Investigation workspace</h3><p class="muted small">Create cases, preserve application records, verify evidence hashes and record findings.</p><button class="btn" data-act="go" data-v="forensics">Open Forensics</button></div></div><div class="card sec"><h3>Integrity status</h3><p class="muted small">${S.remoteSOC?(S.remoteSOC.event_chain.valid?'Event chain verified':'Event chain integrity failure'):'Connect to the security service to retrieve integrity status.'}</p></div>`;
+  }
+  if(S.user.role==='admin'){
+    const mx=Math.max(...d.routes.map(r=>r[1]),1),tot=d.meth.reduce((s,m)=>s+m[1],0)||1,peak=d.mon.reduce((a,b)=>b[1]>a[1]?b:a,d.mon[0]);
+    return `<h2>Operations</h2><p class="muted">Revenue, load and cancellations. Net revenue means payments minus refunds.</p>
+    <div class="chips sec">${[[30,'30 days'],[90,'90 days'],[365,'1 year'],[1800,'5 years']].map(([n,l])=>`<button class="chip${S.adm===n?' on':''}" data-act="admrange" data-d="${n}">${l}</button>`).join('')}</div>
+    <div class="card sec"><ul class="ledger"><li><span>Net revenue</span><b>${inr(d.revenue)}</b></li><li><span>Confirmed bookings</span><b>${d.conf.toLocaleString('en-IN')}</b></li><li><span>Average per booking</span><b>${inr(d.avg)}</b></li><li><span>Passenger cancellation rate</span><b>${d.cancel}%</b></li><li><span>Cancellation fees kept</span><b>${inr(d.fees)}</b></li><li><span>Seat load on departed flights</span><b>${d.lf}%</b></li></ul>${sqlBlock('SQL behind these numbers',d.sq.kpi)}</div>
+    <div class="card sec"><h3>Net revenue, last 12 months</h3>${trendSvg(d.mon)}<p class="hint">Peak month: ${MON[+peak[0].slice(5)-1]} ${peak[0].slice(0,4)}, ${inr(peak[1])}.</p>${sqlBlock('SQL',d.sq.trend)}</div>
+    <div class="grid2 sec"><div class="card"><h3>Revenue by route</h3>${d.routes.map(r=>`<div class="hb"><span>${r[0]}</span><div class="tr"><i style="width:${r[1]/mx*100}%"></i></div><b>${inr(r[1])}</b></div>`).join('')||'<p class="muted">No payments in this period.</p>'}${sqlBlock('SQL',d.sq.route)}</div>
+    <div class="card"><h3>Payment methods</h3>${d.meth.map(m=>`<div class="hb"><span>${m[0]}</span><div class="tr"><i style="width:${m[1]/tot*100}%"></i></div><b>${Math.round(m[1]/tot*100)}%</b></div>`).join('')||'<p class="muted">No payments in this period.</p>'}${sqlBlock('SQL',d.sq.method)}</div></div>
+    <div class="card sec"><h3>When people fly</h3><p class="muted small" style="margin:6px 0 0">Confirmed bookings by departure day and time of day.</p>${heatHtml(d.heat)}${sqlBlock('SQL',d.sq.heat)}</div>
+    ${realityCard()}
+    <div class="chips sec"><button class="btn sm" data-act="go" data-v="flights">Manage flights</button><button class="btn sm" data-act="go" data-v="pax">Review passengers</button><button class="btn accent sm" data-act="go" data-v="forensics">Open forensics</button></div>`;
+  }
+  const now=toS(new Date()),n=d.ups[0];
+  return `<h2>Hello, ${esc(S.user.name.split(' ')[0])}</h2><p class="muted">${n?'Your next flight is below.':'No upcoming flights yet.'}</p>
+  ${d.alerts.length?`<div class="sec">${d.alerts.map(a=>`<div class="flag${a.k==='warn'?' warn':''}" role="alert">${esc(a.m)}</div>`).join('')}</div>`:''}
+  <div class="sec">${n?passCard(n,n.f,`<button class="btn ghost sm" data-act="go" data-v="trips">Manage</button>`):`<div class="card"><p style="margin-top:0">Nothing booked. Pick a route and a seat.</p><button class="btn accent" data-act="go" data-v="book">Book a flight</button></div>`}</div>
+  ${d.ups.length>1?`<div class="card sec"><h3>Also coming up</h3>${d.ups.slice(1).map(b=>`<div class="trip"><div><div class="rt" style="font-size:22px">${b.f.origin} → ${b.f.destination}</div><div class="small muted">${fDay(b.f.depart_at)} ${fTime(b.f.depart_at)}, seat ${b.seat}</div></div>${statusChip(b.f)}</div>`).join('')}</div>`:''}
+  ${tierCard(S.tier)}
+  <div class="card sec"><ul class="ledger"><li><span>Upcoming flights</span><b>${d.upcoming}</b></li><li><span>Flights taken</span><b>${d.flown}</b></li><li><span>Total spent</span><b>${inr(d.spent)}</b></li></ul></div>
+  ${sqlBlock('Queries behind this page',LOG[0].stmts.join('\n\n'))}`;
+}
+
+function bookView(){
+  const B=S.book, opts=sel=>Object.keys(AP).map(c=>`<option value="${c}"${c===sel?' selected':''}>${c} · ${AP[c]}</option>`).join('');
+  if(B.step==='search'){
+    const days=[`<option value="">Any day, next 14 days</option>`];for(let i=0;i<14;i++){const d=mk(i,0),v=`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;days.push(`<option value="${v}"${v===B.date?' selected':''}>${fDay(v+' 00:00')}</option>`)}
+    let res='';
+    if(B.results){
+      const list=B.results.slice().sort((a,b)=>B.sort==='price'?a.price-b.price:a.depart_at.localeCompare(b.depart_at));
+      res=`<div class="chips sec"><button class="chip sm${B.sort==='time'?' on':''}" data-act="bsort" data-k="time">Earliest</button><button class="chip sm${B.sort==='price'?' on':''}" data-act="bsort" data-k="price">Cheapest</button></div>
+      <div class="board" style="margin-top:12px">${list.length?list.map(f=>`<div class="brow"><div class="t">${fTime(f.status==='DELAYED'?addMin(f.depart_at,f.delay_min):f.depart_at)}<small>${fDay(f.depart_at)}</small></div><div class="r">${f.origin} → ${f.destination}<small>${f.flight_no} · ${f.seats_available} seats left ${statusChip(f)}</small></div><div class="p">${inr(f.price)}<br><button class="btn sm" data-act="pick" data-id="${f.id}">Choose</button></div></div>`).join(''):`<div class="empty">No flights on ${B.from} → ${B.to} for that day. Try another day or route.</div>`}</div>${sqlBlock('SQL for this search',B.sql)}`;
+    }
+    return `<h2>Book a flight</h2><p class="muted">Search runs a SELECT on the flights table.</p>
+    <div class="card sec"><div class="srch"><label class="field"><span>From</span><select class="inp" data-f="from">${opts(B.from)}</select></label><label class="field"><span>To</span><select class="inp" data-f="to">${opts(B.to)}</select></label><label class="field full"><span>Day</span><select class="inp" data-f="date">${days.join('')}</select></label></div>
+    <p class="err" id="s-msg" style="display:none"></p><button class="btn accent" data-act="search">Search flights</button></div>${res}`;
+  }
+  const f=B.flight;
+  if(B.step==='seat'){
+    const pr=price(),grid=['A','B','C',null,'D','E','F'];
+    const cells=[1,2,3,4,5].map(r=>grid.map(c=>{if(!c)return '<span></span>';const s=r+c,t=B.taken.includes(s),fee=SEAT_FEE(s);return `<button class="seat${t?' taken':''}${fee&&!t?' pre':''}${B.seat===s?' sel':''}" ${t?'disabled':''} data-act="seat" data-s="${s}" aria-label="Seat ${s}${t?' taken':fee?', extra '+inr(fee):''}">${s}</button>`}).join('')).join('');
+    const line=(l,v,neg)=>v?`<li><span>${l}</span><b>${neg?'−':''}${inr(v)}</b></li>`:'';
+    return `<button class="btn ghost sm" data-act="back">Back to results</button><h2 style="margin-top:14px">${f.origin} → ${f.destination}</h2><p class="muted">${f.flight_no} · ${fDay(f.depart_at)} · ${fTime(f.depart_at)}–${fTime(f.arrive_at)} ${statusChip(f)}</p>
+    <div class="card sec"><h3>Choose a seat</h3><div class="seatmap">${cells}</div><div class="legend"><span><i></i>Standard</span><span><i class="pre"></i>Window ₹150, rows 1–2 ₹450</span><span><i class="tk"></i>Taken</span></div></div>
+    <div class="card sec"><label class="field"><span>Passenger name</span><input class="inp" data-f="name" value="${esc(B.name)}"></label>
+    <span style="display:block;font-size:14px;font-weight:600;margin-bottom:8px">Add-ons</span><div class="chips"><button class="chip${B.bag?' on':''}" data-act="addon" data-k="bag">+10 kg baggage ₹900</button><button class="chip${B.meal?' on':''}" data-act="addon" data-k="meal">Meal ₹350</button></div>
+    <span style="display:block;font-size:14px;font-weight:600;margin:16px 0 8px">Promo code</span><div class="cprow"><input class="inp" data-f="cp" id="cp" placeholder="Try FLY10 or WELCOME200" value="${esc(B.cpText)}" autocapitalize="characters"><button class="btn ghost" data-act="${B.couponOk?'cpclear':'coupon'}">${B.couponOk?'Remove':'Apply'}</button></div>
+    ${B.cpMsg?`<p class="hint ${B.couponOk?'ok-t':''}" role="status">${esc(B.cpMsg)}</p>`:''}
+    <span style="display:block;font-size:14px;font-weight:600;margin:16px 0 8px">Pay with</span><div class="chips">${['UPI','Card','NetBanking'].map(m=>`<button class="chip${B.method===m?' on':''}" data-act="method" data-m="${m}">${m}</button>`).join('')}</div></div>
+    <div class="card sec"><h3>Fare summary</h3><ul class="ledger sm" style="margin-top:6px"><li><span>Base fare</span><b>${inr(pr.base)}</b></li>${line('Seat selection',pr.seat)}${line('Extra baggage',pr.bag)}${line('Meal',pr.meal)}${line(S.tier.name+' member discount',pr.tier,1)}${line('Promo '+(B.couponOk?B.couponOk.code:''),pr.cp,1)}<li><span>Taxes and fees (12%)</span><b>${inr(pr.tax)}</b></li><li class="tot"><span>Total</span><b>${inr(pr.total)}</b></li></ul>
+    <p class="err" id="b-msg" role="alert" style="display:none"></p><button class="btn accent" style="width:100%" data-act="confirm">Pay ${inr(pr.total)}${B.seat?' and book seat '+B.seat:''}</button></div>`;
+  }
+  const done=B.shown>=B.tx.length,pr=B.done.pr;
+  return `<h2>${done?'Booked':'Saving your booking'}</h2><p class="muted">${done?'This is the transaction the server just committed.':'The server runs these statements as one transaction.'}</p>
+  <ul class="tx sec">${B.tx.slice(0,B.shown).map(s=>`<li class="done">${hl(s)}</li>`).join('')}</ul>
+  ${done?`<div class="sec">${passCard(B.done.b,B.done.f)}</div>
+  <div class="card sec"><h3>Receipt</h3><ul class="ledger sm" style="margin-top:6px"><li><span>Base fare</span><b>${inr(pr.base)}</b></li>${pr.seat?`<li><span>Seat selection</span><b>${inr(pr.seat)}</b></li>`:''}${pr.bag?`<li><span>Extra baggage</span><b>${inr(pr.bag)}</b></li>`:''}${pr.meal?`<li><span>Meal</span><b>${inr(pr.meal)}</b></li>`:''}${pr.tier?`<li><span>Member discount</span><b>−${inr(pr.tier)}</b></li>`:''}${pr.cp?`<li><span>Promo code</span><b>−${inr(pr.cp)}</b></li>`:''}<li><span>Taxes and fees</span><b>${inr(pr.tax)}</b></li><li class="tot"><span>Paid by ${B.done.p.method}</span><b>${inr(pr.total)}</b></li></ul><p class="hint">You can cancel from My trips. Refunds follow the policy shown before you confirm.</p></div>
+  <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><button class="btn ghost" data-act="go" data-v="trips">My trips</button><button class="btn ghost" data-act="newbook">Book another</button></div>`:''}`;
+}
+
+function tripsView(){
+  const now=toS(new Date()),F=S.tripF;
+  const all=S.trips.map(b=>({b,up:b.status==='CONFIRMED'&&b.f.depart_at>now,past:b.status==='CONFIRMED'&&b.f.depart_at<=now,can:b.status==='CANCELLED'}));
+  const cnt={up:all.filter(x=>x.up).length,past:all.filter(x=>x.past).length,can:all.filter(x=>x.can).length};
+  let list=all.filter(x=>x[F]);if(F==='up')list=list.reverse();
+  return `<h2>My trips</h2><p class="muted">View your pass, or cancel. The refund depends on how close the flight is.</p>
+  <div class="chips sec">${[['up','Upcoming'],['past','Flown'],['can','Cancelled']].map(([k,l])=>`<button class="chip${F===k?' on':''}" data-act="tripf" data-k="${k}">${l} (${cnt[k]})</button>`).join('')}</div>
+  <div class="card sec">${list.length?list.map(({b,up})=>`<div class="trip"><div><div class="rt">${b.f.origin} → ${b.f.destination}</div><div class="small muted">${fDay(b.f.depart_at)} ${fTime(b.f.status==='DELAYED'?addMin(b.f.depart_at,b.f.delay_min):b.f.depart_at)}, ${b.f.flight_no}, seat ${b.seat}</div><div class="small"><span class="pnr" style="font-size:14px">${b.pnr}</span>, ${inr(b.p.amount)} ${payTag(b.p)} ${statusChip(b.f)}${b.cancelled_by==='AIRLINE'?' <span class="tag no">Cancelled by airline</span>':''}</div>${b.extras?`<div class="small muted">Add-ons: ${esc(b.extras)}</div>`:''}</div>
+    <div class="acts"><button class="btn ghost sm" data-act="togglepass" data-id="${b.id}">${S.open.has(b.id)?'Hide pass':'View pass'}</button>${up?`<button class="btn danger sm" data-act="cancelask" data-id="${b.id}">Cancel booking</button>`:''}</div>
+    ${S.open.has(b.id)?`<div style="width:100%;margin-top:6px">${passCard(b,b.f)}</div>`:''}</div>`).join(''):`<p style="margin-top:0">Nothing here yet.</p>${F==='up'?'<button class="btn accent" data-act="go" data-v="book">Book a flight</button>':''}`}</div>
+  ${sqlBlock('Query behind this page',LOG[0].stmts.join('\n'))}`;
+}
+
+function profileView(){
+  const u=S.user,t=S.tier;
+  return `<h2>Profile</h2><p class="muted">${esc(u.email)}, member since ${u.created_at.slice(0,10)}</p>
+  ${tierCard(t)}
+  <div class="card sec"><h3>Your details</h3><label class="field" style="margin-top:10px"><span>Full name</span><input class="inp" id="p-name" value="${esc(u.name)}" autocomplete="name"></label><button class="btn" data-act="saveprofile">Save name</button></div>
+  <div class="card sec"><h3>Change password</h3><label class="field" style="margin-top:10px"><span>Current password</span><input class="inp" id="p-old" type="password" autocomplete="current-password"></label><label class="field"><span>New password</span><input class="inp" id="p-new" type="password" autocomplete="new-password"></label><button class="btn" data-act="savepw">Update password</button><p class="hint">Only a hash of your password is stored. Your password is verified by the security service.</p></div>`;
+}
+
+/* admin: flights */
+function flightsTable(){
+  const rows=flightRows(),now=toS(new Date());
+  return `<thead><tr><th>Flight</th><th>Route</th><th>Departs</th><th>Status</th><th class="n">Load</th><th class="n">Fare</th><th>Actions</th></tr></thead><tbody>${rows.length?rows.slice(0,60).map(f=>{
+    const fut=f.depart_at>now,load=Math.round(100*(f.seats_total-f.seats_available)/f.seats_total);
+    return `<tr><td>${f.flight_no}</td><td>${f.origin}-${f.destination}</td><td>${f.depart_at.slice(5,16)}${f.status==='DELAYED'?' → '+fTime(addMin(f.depart_at,f.delay_min)):''}</td><td><span class="tag ${f.status==='SCHEDULED'?'ok':f.status==='DELAYED'?'wait':'no'}">${f.status==='SCHEDULED'?'On time':f.status==='DELAYED'?'Delayed '+f.delay_min+' m':'Cancelled'}</span></td><td class="n">${f.status==='CANCELLED'?'–':load+'%'}</td><td class="n">${inr(f.price)}</td><td>${fut&&f.status!=='CANCELLED'?`<div class="acts"><button class="btn ghost sm" data-act="fdelay" data-id="${f.id}">Delay +45 min</button>${f.status==='DELAYED'?`<button class="btn ghost sm" data-act="fclear" data-id="${f.id}">Clear delay</button>`:''}<button class="btn danger sm" data-act="fcancelask" data-id="${f.id}">Cancel flight</button></div>`:''}</td></tr>`}).join(''):'<tr><td colspan="7">No flights match.</td></tr>'}</tbody>`;
+}
+function flightsView(){
+  const opts=Object.keys(AP).map(c=>`<option value="${c}">${c} · ${AP[c]}</option>`).join('');
+  const tmr=new Date();tmr.setDate(tmr.getDate()+1);tmr.setHours(10,0,0,0);
+  const n=flightRows().length;
+  return `<h2>Flights</h2><p class="muted">Delay or cancel a flight. Cancelling refunds every confirmed booking in one transaction.</p>
+  <div class="chips sec">${[['up','Next 7 days'],['all','Next 21 days'],['past','Last 14 days']].map(([k,l])=>`<button class="chip${S.fl.range===k?' on':''}" data-act="frange" data-k="${k}">${l}</button>`).join('')}</div>
+  <label class="field" style="margin-top:12px"><span>Search by flight number or airport code</span><input class="inp" data-f="fq" value="${esc(S.fl.q)}" placeholder="FL210, MAA, BLR"></label>
+  <div class="scroll"><table id="fl-body">${flightsTable()}</table></div><p class="hint">Showing up to 60 flights.</p>
+  ${sqlBlock('SQL behind this list',SQL_FLIGHTS)}
+  <div class="card sec"><h3>Add a flight</h3><p class="muted small">Runs an INSERT into the flights table.</p>
+  <div class="srch" style="margin-top:12px"><label class="field"><span>From</span><select class="inp" id="a-o">${opts}</select></label><label class="field"><span>To</span><select class="inp" id="a-d">${opts.replace('value="BLR"','value="BLR" selected')}</select></label>
+  <label class="field"><span>Departure</span><input class="inp" id="a-t" type="datetime-local" value="${tmr.getFullYear()}-${p2(tmr.getMonth()+1)}-${p2(tmr.getDate())}T10:00"></label><label class="field"><span>Fare (₹)</span><input class="inp" id="a-p" type="number" min="500" value="4500"></label></div>
+  <p class="err" id="a-msg" role="status" style="display:none"></p><button class="btn" data-act="addflight">Add flight</button></div>`;
+}
+
+/* admin: passengers, forensics, case */
+function paxTable(){
+  const q=S.pax.q.trim().toLowerCase(),key={total:'total',canc:'canc',rate:'rate',spent:'spent',risk:'score'}[S.pax.sort];
+  const pn=q.length>=6?DB.bookings.find(b=>b.pnr.toLowerCase()===q):null;
+  const rows=S.A.list.filter(s=>s.total>0).map(s=>({s,u:usr(s.id)})).filter(({u})=>!q||u.name.toLowerCase().includes(q)||u.email.includes(q)||(pn&&pn.user_id===u.id)).sort((a,b)=>b.s[key]-a.s[key]);
+  return `<thead><tr><th>Passenger</th><th class="n">Bookings</th><th class="n">Cancelled</th><th class="n">Cancel %</th><th class="n">Spent</th><th>Last booked</th><th>Risk</th></tr></thead><tbody>${rows.length?rows.map(({s,u})=>`<tr><td><button class="lk" data-act="case" data-id="${u.id}">${esc(u.name)}</button>${u.status==='SUSPENDED'?' <span class="tag no">Suspended</span>':''}</td><td class="n">${s.total}</td><td class="n">${s.canc}</td><td class="n">${s.rate}%</td><td class="n">${inr(s.spent)}</td><td>${s.last.slice(0,10)}</td><td>${lvl(s.level)}</td></tr>`).join(''):'<tr><td colspan="7">No passengers match.</td></tr>'}</tbody>`;
+}
+function paxView(){
+  const A=S.A,P=S.pax,t=A.list.reduce((a,s)=>a+s.total,0),c=A.list.reduce((a,s)=>a+s.canc,0);
+  return `<h2>Passengers</h2><p class="muted">Who booked, how many times, and how many cancelled. Airline-cancelled flights are left out. Tap a name to open the case file.</p>
+  <div class="chips sec">${[[1,'Last 1 year'],[2,'Last 2 years'],[5,'Last 5 years']].map(([y,l])=>`<button class="chip${P.years===y?' on':''}" data-act="range" data-y="${y}">${l}</button>`).join('')}</div>
+  <div class="card sec"><ul class="ledger"><li><span>Passengers with bookings</span><b>${A.list.filter(s=>s.total).length}</b></li><li><span>Bookings</span><b>${t.toLocaleString('en-IN')}</b></li><li><span>Cancelled by passengers</span><b>${c.toLocaleString('en-IN')} (${t?Math.round(100*c/t):0}%)</b></li></ul></div>
+  <label class="field sec"><span>Search by name, email or PNR</span><input class="inp" data-f="q" value="${esc(P.q)}"></label>
+  <div class="chips">${[['total','Most bookings'],['canc','Most cancellations'],['rate','Highest cancel %'],['spent','Highest spend'],['risk','Highest risk']].map(([k,l])=>`<button class="chip${P.sort===k?' on':''}" data-act="sort" data-k="${k}">${l}</button>`).join('')}</div>
+  <div class="scroll" style="margin-top:12px"><table id="pax-body">${paxTable()}</table></div>
+  <div class="chips" style="margin-top:12px"><button class="btn ghost sm" data-act="copycsv">Copy list as CSV</button></div>
+  ${sqlBlock('SQL behind this list',SQL_PAX(P.years))}`;
+}
+function signalsHtml(){
+  const A=S.A,hi=A.list.filter(s=>s.level==='High').length,me=A.list.filter(s=>s.level==='Medium').length;
+  const leads=A.list.filter(s=>s.score>=2).sort((a,b)=>b.score-a.score).slice(0,6);
+  const det=(title,why,sql,head,rows)=>`<div class="card sec"><h3>${title}</h3><p class="muted small" style="margin:6px 0 12px">${why}</p>${tbl(head,rows)}${sqlBlock('SQL',sql)}</div>`;
+  const ipRows=Object.entries(A.ipUsers).filter(([,s])=>s.size>=3).map(([ip,s])=>[ip,[...s].map(uL).join(', '),A.ipBk[ip]]);
+  return `<p class="muted">Red flags across five years of bookings, cancellations and logins.</p>
+  <div class="card sec"><ul class="ledger"><li><span>High risk accounts</span><b>${hi}</b></li><li><span>Medium risk accounts</span><b>${me}</b></li><li><span>Accounts reviewed</span><b>${A.list.length}</b></li></ul></div>
+  <div class="card sec"><h3>Review these first</h3>${leads.map(s=>`<div class="lead"><div class="req-h">${uL(s.id)}${lvl(s.level)}${usr(s.id).status==='SUSPENDED'?'<span class="tag no">Suspended</span>':''}<span class="muted small">score ${s.score}</span></div>${s.reasons.map(r=>`<div class="small">${r}</div>`).join('')}</div>`).join('')||'<p class="muted">No flagged accounts.</p>'}</div>
+  ${det('Cancelled within 15 minutes','Booking a seat and releasing it straight away can be seat blocking or card testing.',SQL_F.quick,['Passenger','Quick cancels','Total bookings'],A.list.filter(s=>s.quick>=2).sort((a,b)=>b.quick-a.quick).slice(0,8).map(s=>[uL(s.id),s.quick,s.total]))}
+  ${det('Several accounts, one IP address','Three or more accounts booking from the same address can mean one person running many accounts.',SQL_F.ip,['IP address','Accounts','Bookings'],ipRows)}
+  ${det('High cancellation rate','Eight or more bookings with at least 40% cancelled.',SQL_F.rate,['Passenger','Bookings','Cancelled','Rate'],A.list.filter(s=>s.total>=8&&s.rate>=40).sort((a,b)=>b.rate-a.rate).slice(0,8).map(s=>[uL(s.id),s.total,s.canc,s.rate+'%']))}
+  ${det('Booking bursts','Four or more bookings inside one hour.',SQL_F.burst,['Passenger','Most in one hour'],A.list.filter(s=>s.burst>=4).sort((a,b)=>b.burst-a.burst).slice(0,8).map(s=>[uL(s.id),s.burst]))}
+  ${det('Repeated failed logins','Five or more failed logins in 24 hours. Check what happened after the next successful login.',SQL_F.fail,['Passenger','Failed in 24 h','Distinct IPs on account'],A.list.filter(s=>s.failMax>=5).map(s=>[uL(s.id),s.failMax,s.ips.size]))}
+  <p class="note">These flags are leads for a human to review, not proof of wrongdoing. Open a passenger's case file to see the full timeline before acting.</p>`;
+}
+function playbookHtml(){
+  const A=S.A;
+  return `<p class="muted">Common cyber threats to an airline booking system, how each one shows up in data, and what to do. Tap one to open it.</p>
+  <div class="card sec">${PLAYBOOK.map(x=>{const lv=x.live(A);return `<details><summary>${esc(x.t)} <span class="tag ${x.sev==='High'?'no':x.sev==='Medium'?'wait':'ok'}">${x.sev}</span></summary>
+    <p style="margin:8px 0"><b>The problem.</b> ${esc(x.p)}</p><p style="margin:8px 0"><b>What you would see.</b> ${esc(x.see)}</p>${lv?`<div class="flag warn">In the baseline workspace: ${esc(lv)}</div>`:''}
+    <p style="margin:8px 0 4px"><b>How to prevent it</b></p><ul style="margin:0 0 8px;padding-left:20px">${x.fix.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>
+    <p style="margin:8px 0 4px"><b>Forensic steps</b></p><ol style="margin:0 0 8px;padding-left:20px">${x.fo.map(f=>`<li>${esc(f)}</li>`).join('')}</ol></details>`}).join('')}</div>
+  <div class="card sec"><h3>Incident response in six steps</h3><ol style="margin:8px 0 0;padding-left:20px"><li>Detect and confirm what happened.</li><li>Contain: isolate systems, freeze accounts, revoke tokens.</li><li>Preserve evidence: copy logs, take images, record who touched what.</li><li>Eradicate the cause and recover from clean backups.</li><li>Notify the regulator and affected people on time.</li><li>Review: fix the gap and write the lesson down.</li></ol></div>`;
+}
+function integrityHtml(){
+  const sl=DB.seal,r=S.integ,tp=S.tamper;
+  return `<p class="muted">Forensics is only as good as the logs. This check seals the audit log with a hash chain, so any edit or deletion later shows up.</p>
+  <div class="card sec"><ul class="ledger"><li><span>Audit rows now</span><b>${DB.audit.length.toLocaleString('en-IN')}</b></li><li><span>Sealed rows</span><b>${sl?sl.count.toLocaleString('en-IN'):'Not sealed'}</b></li>${sl?`<li><span>Sealed at</span><b style="font-size:18px">${sl.at}</b></li><li><span>Head hash</span><b style="font:500 14px var(--mono)">${sl.head}</b></li>`:''}</ul>
+  <div class="chips" style="margin-top:12px"><button class="btn" data-act="seal">${sl?'Seal again':'Seal the log'}</button><button class="btn ghost" data-act="verify" ${sl?'':'disabled'}>Verify now</button></div>
+  ${r?(r.ok?`<div class="flag warn" role="status" style="margin-top:12px;border-color:var(--ok)">Verified. All ${r.rows.toLocaleString('en-IN')} sealed rows match.${r.extra?' '+r.extra+' newer rows are not sealed yet.':''}</div>`:`<div class="flag" role="alert" style="margin-top:12px">Tampering detected. The chain breaks at position ${r.pos+1}${r.missing?'. A row is missing.':` (audit id ${r.id}). A row was changed.`} Everything before it is intact.</div>`):''}</div>
+  <div class="card sec"><h3>Try an attack</h3><p class="muted small" style="margin:6px 0 12px">Edit or delete one old row, then verify. The change is caught. Undo it afterwards.</p>
+  <div class="chips"><button class="btn ghost sm" data-act="tamper" data-k="edit" ${sl&&!tp?'':'disabled'}>Edit a row</button><button class="btn ghost sm" data-act="tamper" data-k="del" ${sl&&!tp?'':'disabled'}>Delete a row</button><button class="btn danger sm" data-act="untamper" ${tp?'':'disabled'}>Undo tampering</button></div>
+  ${tp?`<p class="hint">Tampered: ${tp.k==='edit'?'changed the IP on':'removed'} audit id ${tp.row.id} (${esc(tp.row.event)}).</p>`:''}</div>
+  <div class="note">In production, sign the head hash with a key kept in an HSM, ship logs to write-once storage or a SIEM, and keep the seal outside the application database. The browser-side integrity exercise is illustrative; server-side event and custody chains use SHA-256.</div>
+  ${sqlBlock('How the chain works',"-- h[0] = '0'\n-- h[i] = HASH(h[i-1] || id || ts || user_id || event || detail || ip)\n-- store h[last] (the head) outside the app.\n-- To verify: recompute from row 1 and compare. The first mismatch is the edit.")}`;
+}
+function incidentsHtml(){
+  return `<p class="muted">Real airline cyber incidents, so the playbook is not just theory. Reports differ in places, so treat details as reported, not final.</p>
+  <div class="card sec">${INCIDENTS.map(i=>`<div class="lead"><div class="req-h"><b>${esc(i.o)}</b><span class="tag wait">${esc(i.d)}</span></div><p style="margin:6px 0">${esc(i.w)}</p><p class="small" style="margin:0"><b>Lesson.</b> ${esc(i.l)}</p></div>`).join('')}</div>`;
+}
+function forView(){
+  const T=[['signals','Account signals'],['lab','Case lab'],['playbook','Cyber playbook'],['integrity','Log integrity'],['incidents','Real incidents'],['project','Platform']];
+  const body={signals:signalsHtml,lab:labView,playbook:playbookHtml,integrity:integrityHtml,incidents:incidentsHtml,project:projectHtml}[S.fx]();
+  return `<h2>Forensics</h2><div class="chips sec" style="margin-top:12px">${T.map(([k,l])=>`<button class="chip sm${S.fx===k?' on':''}" data-act="fx" data-k="${k}">${l}</button>`).join('')}</div><div style="margin-top:12px">${body}</div>`;
+}
+function labView(){
+  const L=S.lab;
+  if(L.caseId&&DB.cases.find(c=>c.id===L.caseId))return caseLabView(DB.cases.find(c=>c.id===L.caseId));
+  const flagged=S.A.list.filter(s=>s.score>=2).sort((a,b)=>b.score-a.score).slice(0,15);
+  const rows=DB.cases.slice().sort((a,b)=>b.id-a.id);
+  return `<p class="muted">A case lab for investigators. Open a case, acquire evidence as hashed read-only copies, keep a chain of custody, examine a timeline, record findings, and produce a report.</p>
+  <div class="flow sec"><span>1 Collect</span><em>→</em><span>2 Examine</span><em>→</em><span>3 Analyse</span><em>→</em><span>4 Report</span></div>
+  <div class="card"><h3>Quick start</h3><p class="muted small" style="margin:6px 0 12px">Runs the whole workflow on the Vikram Tiwari account-takeover case in a few seconds. Review the SOC event stream and integrity verification after the scenario.</p><button class="btn accent" data-act="labdemo">Run guided demo</button></div>
+  <div class="card sec"><h3>Open a new case</h3>
+    <label class="field" style="margin-top:10px"><span>Subject account</span><select class="inp" id="l-user">${flagged.map(s=>`<option value="${s.id}">${esc(uName(s.id))} (${s.level} risk)</option>`).join('')}</select></label>
+    <label class="field"><span>Case title</span><input class="inp" id="l-title" value="Suspicious activity review"></label>
+    <label class="field"><span>Reason for examination</span><textarea class="inp" id="l-reason" placeholder="What triggered this case?"></textarea></label>
+    <button class="btn" data-act="labnew">Open case</button></div>
+  <div class="card sec"><h3>Cases</h3>${rows.length?tbl(['Case','Subject','Status','Evidence','Opened'],rows.map(c=>[`<button class="lk" data-act="labopen" data-id="${c.id}">${c.case_no}</button>`,esc(uName(c.user_id)),`<span class="tag ${c.status==='OPEN'?'wait':'ok'}">${c.status}</span>`,DB.evidence.filter(e=>e.case_id===c.id).length,c.opened_at])):'<p class="muted small" style="margin:8px 0 0">No cases yet.</p>'}</div>`;
+}
+function caseLabView(c){
+  const u=usr(c.user_id),L=S.lab,evs=DB.evidence.filter(e=>e.case_id===c.id),cu=DB.custody.filter(x=>x.case_id===c.id),fd=DB.findings.filter(f=>f.case_id===c.id),X=examine(c),co=custodyOk(c.id),closed=c.status==='CLOSED';
+  const have=t=>evs.some(e=>e.type===t),done=new Set(fd.map(f=>f.key).filter(Boolean));
+  const acq=Object.entries(EV_TYPES).map(([k,l])=>`<button class="btn ghost sm" data-act="labacq" data-t="${k}" ${closed||have(k)?'disabled':''}>${l}${have(k)?' (acquired)':''}</button>`).join('');
+  const evRowsHtml=evs.map(e=>{const r=S.evRes[e.id];return [e.item,EV_TYPES[e.type],e.count,esc(e.alg),`<span title="${e.sha}">${e.sha.slice(0,20)}…</span>`,`<div class="acts"><button class="btn ghost sm" data-act="labverify" data-id="${e.id}">Verify</button>${closed?'':`<button class="btn ghost sm" data-act="labtamper" data-id="${e.id}" ${S.evTamper?'disabled':''}>Tamper test</button>`}</div>${r?`<div class="small" style="white-space:normal;min-width:200px;margin-top:4px">${r.copyOk?'Copy matches the recorded hash.':'<b>The copy does NOT match its hash.</b>'} ${r.liveSame?'Source unchanged.':'Source changed since acquisition.'}</div>`:''}`]});
+  const tl=(L.flagOnly?X.ev.filter(e=>e.flag):X.ev).slice(-60);
+  const sg=X.sugg;
+  return `<button class="btn ghost sm" data-act="labback">All cases</button>
+  <h2 style="margin-top:14px">${c.case_no} <span class="tag ${closed?'ok':'wait'}">${c.status}</span></h2><p class="muted">${esc(c.title)}. Subject: ${uL(u.id)}. Examiner ${esc(c.examiner)}, opened ${c.opened_at}.</p>
+  ${c.reason?`<p class="small">${esc(c.reason)}</p>`:''}
+  <div class="flow"><span>1 Collect</span><em>→</em><span>2 Examine</span><em>→</em><span>3 Analyse</span><em>→</em><span>4 Report</span></div>
+
+  <div class="card sec"><h3>1. Collect and preserve</h3><p class="muted small" style="margin:6px 0 12px">Each button takes a read-only copy with a SELECT and records its hash. The original tables are not touched, and later steps use only the copies.</p><div class="chips">${acq}</div>
+  ${evs.length?`<div style="margin-top:12px">${tbl(['Item','Type','Rows','Hash','Value','Check'],evRowsHtml)}</div>`:'<p class="hint">No evidence yet. Start with the account record and the audit log.</p>'}
+  ${S.evTamper?`<div class="flag" role="alert" style="margin-top:12px">Test mode: one value in the copy of ${esc(DB.evidence.find(e=>e.id===S.evTamper.evId).item)} was changed. Press Verify to see it caught, then undo. <button class="btn sm" data-act="labuntamper" style="margin-left:8px">Undo</button></div>`:''}</div>
+
+  <div class="card sec"><h3>Chain of custody</h3><p class="muted small" style="margin:6px 0 10px">Each browser workspace entry carries a chained checksum of the previous entry. This helps demonstrate tamper detection, but it is not a cryptographic SHA-256 custody signature. ${co.ok?'<span class="tag ok">Intact</span>':`<span class="tag no">Broken at entry ${co.at}</span>`}</p>
+  <div class="chips" style="margin:8px 0 10px"><button class="btn ghost sm" data-act="labcustodyverify">Verify custody chain</button><button class="btn ghost sm" data-act="labmanifest">Export case manifest (JSON)</button></div>
+  ${tbl(['Time','Actor','Action','Detail','Hash'],cu.slice(-12).map(x=>[x.ts,esc(x.actor),x.action,esc(x.detail),`${x.h.slice(0,10)}…`]))}${cu.length>12?`<p class="hint">Showing the latest 12 of ${cu.length} entries.</p>`:''}</div>
+
+  <div class="card sec"><h3>2. Examine the timeline</h3>${X.ev.length?`<div class="chips" style="margin:10px 0"><button class="chip sm${L.flagOnly?' on':''}" data-act="labflag" data-k="1">Flagged only</button><button class="chip sm${L.flagOnly?'':' on'}" data-act="labflag" data-k="0">All events</button></div>
+  <div class="scroll"><table><thead><tr><th>Time</th><th>Source</th><th>Event</th><th>Detail</th><th>IP</th><th>Why flagged</th></tr></thead><tbody>${tl.map(e=>`<tr class="${e.flag==='hot'?'hot':''}"><td>${e.ts}</td><td>${e.src}</td><td>${e.ev}</td><td>${esc(e.detail)}</td><td>${e.ip}</td><td style="white-space:normal;min-width:180px">${esc(e.note)}</td></tr>`).join('')||'<tr><td colspan="6">Nothing flagged.</td></tr>'}</tbody></table></div><p class="hint">Built from the acquired copies only. Shaded rows are the most suspicious.</p>`:'<p class="muted small" style="margin:8px 0 0">Acquire the audit log or bookings to build a timeline.</p>'}</div>
+
+  <div class="card sec"><h3>Indicators of compromise</h3>${X.iocs.length?tbl(['IP address','Events','First seen','Last seen','Usual IP','Note'],X.iocs.map(o=>[o.ip,o.n,o.first,o.last,o.usual?'Yes':'<b>No</b>',`<span style="white-space:normal;display:block;min-width:180px">${esc(o.note)}</span>`])):'<p class="muted small" style="margin:8px 0 0">No IP data yet.</p>'}${X.devices.length?`<p class="hint">Devices seen in bookings: ${X.devices.map(esc).join(', ')}.</p>`:''}</div>
+
+  <div class="card sec"><h3>3. Analyse and record findings</h3>
+  ${sg.length?`<p class="muted small" style="margin:6px 0 10px">Suggested from the evidence. A person decides what goes in the report.</p>${sg.map(s=>`<div class="lead"><div class="req-h"><span class="tag ${s.conf==='High'?'no':'wait'}">${s.conf}</span></div><p style="margin:6px 0">${esc(s.text)}</p>${done.has(s.key)?'<span class="tag ok">Recorded</span>':closed?'':`<button class="btn sm" data-act="labaccept" data-k="${esc(s.key)}">Record as finding</button>`}</div>`).join('')}${!closed&&sg.some(s=>!done.has(s.key))?`<button class="btn ghost sm" data-act="labacceptall" style="margin-top:10px">Record all suggestions</button>`:''}`:'<p class="muted small" style="margin:8px 0 0">No automatic indicators yet. Acquire more evidence, or add your own finding below.</p>'}
+  <h3 style="margin-top:18px">Recorded findings</h3>${fd.length?fd.map(f=>`<div class="nt"><div class="small muted">${esc(f.author)}, ${f.ts}, confidence ${f.confidence}</div><div>${esc(f.text)}</div></div>`).join(''):'<p class="muted small" style="margin:6px 0 0">None yet.</p>'}
+  ${closed?'':`<label class="field" style="margin-top:14px"><span>Add your own finding</span><textarea class="inp" id="l-ftext" placeholder="State what you found and what supports it"></textarea></label><div class="srch"><label class="field"><span>Confidence</span><select class="inp" id="l-fconf"><option>Low</option><option selected>Medium</option><option>High</option></select></label></div><button class="btn" data-act="labfind">Save finding</button>`}</div>
+
+  <div class="card sec"><h3>4. Report</h3><p class="muted small" style="margin:6px 0 12px">Built from the case, custody log, evidence hashes and findings.</p><div class="chips"><button class="btn" data-act="labcopy">Copy report text</button>${closed?'':`<button class="btn danger" data-act="labcloseask">Close case</button>`}</div>${reportHtml(reportSections(c))}</div>
+  ${sqlBlock('Queries behind the last lab action',LOG.length?LOG[0].stmts.join('\n\n'):'-- none yet')}`;
+}
+function projectHtml(){
+  const sec=(h,b)=>`<div class="card sec"><h3>${h}</h3><div style="margin-top:8px">${b}</div></div>`;
+  const ul=a=>`<ul style="margin:0;padding-left:20px">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+  return `<p class="muted">Platform architecture, operational capabilities and security controls.</p>
+  <div class="card sec"><h2 style="font-size:30px">Flight Ledger Security Operations Platform</h2><p class="muted small" style="margin:8px 0 0">Airline transaction monitoring · SOC alerting · Digital evidence management · Incident investigation</p></div>
+  ${sec('Platform services',ul(['<b>Identity service:</b> server-side password verification, expiring sessions and role-aware API access','<b>Security event pipeline:</b> authenticated event ingestion, source context and hash-linked event records','<b>SIEM integration:</b> shared-key Wazuh alert ingestion with rule-level severity mapping','<b>SOC detection:</b> rolling-window correlation, severity assignment and analyst alert retrieval','<b>Forensic case management:</b> case creation, evidence acquisition, server-computed SHA-256 and custody history','<b>Airline operations:</b> flight search, reservations, payments, cancellation and administrative workflows']))}
+  ${sec('Security architecture',ul(['Browser application communicates with a Node.js REST API for security-sensitive operations','Passwords are stored as salted scrypt hashes; session tokens are random and expire','Server assigns event actors from the authenticated session','Evidence hashes are calculated by the server over the exact preserved bytes','Event and custody records use SHA-256 previous-hash chains with verification endpoints']))}
+  ${sec('Detection policies',tbl(['Rule','Window / threshold','Severity'],[['Authentication failure burst','5 or more failures in 15 minutes','Medium'],['High-volume authentication failures','8 or more failures in 15 minutes','High'],['Successful authentication after repeated failures','5 or more preceding failures in the window','High'],['Booking cancellation burst','3 or more cancellations by one actor in 15 minutes','Medium']]))}
+  ${sec('Evidence lifecycle',ul(['Open an investigation case with a defined scope','Acquire relevant application-level records to the server evidence store','Calculate SHA-256 at acquisition and preserve the original content','Recalculate the digest during verification and compare with the acquisition digest','Append acquisition and verification actions to the custody chain','Record observations, findings and the final investigation report']))}
+  ${sec('Service endpoints',ul(['GET /api/health — service and integrity status','POST /api/auth/login — authentication','POST /api/events — authenticated security-event ingestion','POST /api/integrations/wazuh/alerts — Wazuh alert receiver','GET /api/soc/alerts — SOC detections','POST /api/cases — investigation case creation','POST /api/cases/:id/evidence — evidence acquisition','POST /api/evidence/:id/verify — evidence integrity verification','GET /api/forensics/custody — chain-of-custody records']))}
+  ${sec('Deployment boundary', '<p style="margin:0">The security service persists identities, security events, cases, evidence and custody records on the server. The current airline transaction workspace retains its operational flight and booking dataset in browser IndexedDB. Production rollout requires migration of the airline core to a transactional server database, HTTPS, MFA, managed secrets, external immutable log retention, tested backups and independent security assessment.</p>')}`;
+}
+function realityCard(){
+  const tot=REAL.reduce((a,r)=>a+r.lakh,0),mx=Math.max(...REAL.map(r=>r.lakh)),nb=DB.bookings.length,np=DB.users.filter(u=>u.role==='passenger').length;
+  return `<div class="card sec"><h3>Reality check: India, last 5 years</h3><p class="muted small" style="margin:6px 0 10px">Passenger journeys carried by scheduled domestic airlines, from DGCA reports. One person flying four times counts as four.</p>
+  ${REAL.map(r=>`<div class="hb"><span>${r.y}</span><div class="tr"><i style="width:${r.lakh/mx*100}%"></i></div><b>${(r.lakh/100).toFixed(2)} cr</b></div>`).join('')}
+  <ul class="ledger sm" style="margin-top:8px"><li><span>Total 2021 to 2025</span><b>${(tot/100).toFixed(2)} crore</b></li><li><span>2026, January to August</span><b>${(REAL_2026/100).toFixed(2)} crore</b></li><li><span>This baseline recordsbase</span><b>${nb.toLocaleString('en-IN')} bookings, ${np} passengers</b></li></ul>
+  <p class="note">The baseline records is synthetic and tiny next to real traffic. Real passenger-by-passenger lists are personal data under India's DPDP Act 2023 and are not published, so only totals like these exist publicly. 2021 is the Covid recovery year. 2026 is a partial year.</p></div>`;
+}
+function caseData(){
+  const A=S.A,s=A.map[S.caseId],u=usr(S.caseId);
+  const bk=DB.bookings.filter(b=>b.user_id===u.id&&b.booked_at>=A.cut).sort((a,b)=>b.booked_at.localeCompare(a.booked_at)).slice(0,40);
+  const au=DB.audit.filter(a=>a.user_id===u.id).slice(-15).reverse();
+  const nt=DB.notes.filter(n=>n.user_id===u.id).sort((a,b)=>b.ts.localeCompare(a.ts));
+  const linked=new Set();s.ips.forEach(ip=>{const g=A.ipUsers[ip];if(g&&g.size>=2)g.forEach(id=>{if(id!==u.id)linked.add(id)})});
+  return {A,s,u,bk,au,nt,linked:[...linked]};
+}
+function caseView(){
+  const {A,s,u,bk,au,nt,linked}=caseData(),quick=b=>b.cancelled_at&&b.cancelled_by!=='AIRLINE'&&toD(b.cancelled_at)-toD(b.booked_at)<=15*6e4,sus=u.status==='SUSPENDED';
+  return `<button class="btn ghost sm" data-act="go" data-v="pax">Back to passengers</button>
+  <h2 style="margin-top:14px">${esc(u.name)} ${lvl(s.level)} ${sus?'<span class="tag no">Suspended</span>':''}</h2><p class="muted">${esc(u.email)}, joined ${u.created_at.slice(0,10)}</p>
+  <div class="risk" role="progressbar" aria-label="Risk score" aria-valuenow="${s.score}" aria-valuemin="0" aria-valuemax="10"><i style="width:${Math.min(100,s.score*10)}%"></i></div><p class="hint">Risk score ${s.score} of 10</p>
+  <div class="sec">${s.reasons.length?s.reasons.map(r=>`<div class="flag">${r}</div>`).join(''):'<p class="muted">No red flags in this period.</p>'}</div>
+  <div class="chips">${sus?`<button class="btn sm" data-act="suspendask" data-id="${u.id}" data-on="0">Reactivate account</button>`:`<button class="btn danger sm" data-act="suspendask" data-id="${u.id}" data-on="1">Suspend account</button>`}<button class="btn ghost sm" data-act="copyevidence">Copy evidence summary</button></div>
+  ${linked.length?`<div class="card sec"><h3>Linked by IP address</h3><p class="muted small" style="margin:6px 0 8px">These accounts booked from an IP this passenger also used.</p>${linked.map(uL).join(', ')}</div>`:''}
+  <div class="card sec"><ul class="ledger"><li><span>Bookings</span><b>${s.total}</b></li><li><span>Cancelled</span><b>${s.canc} (${s.rate}%)</b></li><li><span>Cancelled within 15 min</span><b>${s.quick}</b></li><li><span>Spent</span><b>${inr(s.spent)}</b></li><li><span>Refunded</span><b>${inr(s.refunded)}</b></li><li><span>Distinct IP addresses</span><b>${s.ips.size}</b></li><li><span>Devices used</span><b>${s.devs.size}</b></li><li><span>Failed logins</span><b>${s.fails.length}</b></li></ul></div>
+  <div class="sec"><h3>Booking timeline</h3><p class="hint" style="margin-bottom:8px">Shaded rows were cancelled within 15 minutes. Showing the latest ${bk.length}.</p><div class="scroll"><table><thead><tr>${['Booked','Route','Seat','Status','Held','IP','Device'].map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${bk.map(b=>{const f=fl(b.flight_id);return `<tr class="${quick(b)?'hot':''}"><td>${b.booked_at}</td><td>${f.origin}-${f.destination}</td><td>${b.seat}</td><td>${b.status==='CONFIRMED'?'Confirmed':b.cancelled_by==='AIRLINE'?'Airline cancelled':'Cancelled'}</td><td>${held(b)}</td><td>${b.ip}</td><td>${esc(b.device)}</td></tr>`}).join('')||'<tr><td colspan="7">No bookings in this period.</td></tr>'}</tbody></table></div></div>
+  <div class="sec"><h3>Audit trail</h3>${tbl(['Time','Event','Detail','IP'],au.map(a=>[a.ts,a.event,esc(a.detail),a.ip]))}</div>
+  <div class="card sec"><h3>Investigator notes</h3>${nt.length?nt.map(n=>`<div class="nt"><div class="small muted">${esc(n.author)}, ${n.ts}</div><div>${esc(n.note)}</div></div>`).join(''):'<p class="muted small">No notes yet.</p>'}
+  <label class="field" style="margin-top:12px"><span>Add a note</span><textarea class="inp" id="note" placeholder="What did you check, and what did you decide?"></textarea></label><button class="btn" data-act="addnote" data-id="${u.id}">Save note</button></div>
+  ${sqlBlock('Queries behind this case file',LOG[0].stmts.join('\n\n'))}`;
+}
+function evidenceText(){
+  const {A,s,u,bk,au,nt}=caseData();
+  const L=[`CASE FILE: ${u.name} (${u.email})`,`Generated ${toS(new Date())} by ${S.user.name}`,`Account status: ${u.status}, joined ${u.created_at.slice(0,10)}`,`Risk: ${s.level} (score ${s.score})`,'',`Period: last ${A.years} years`,`Bookings ${s.total}, cancelled ${s.canc} (${s.rate}%), cancelled within 15 min ${s.quick}`,`Spent ${inr(s.spent)}, refunded ${inr(s.refunded)}`,`IP addresses ${[...s.ips].join(', ')}`,`Devices ${[...s.devs].join(', ')}`,`Failed logins ${s.fails.length}`,'','Flags:',...(s.reasons.length?s.reasons.map(r=>'- '+r):['- none']),'','Recent bookings:',...bk.slice(0,10).map(b=>{const f=fl(b.flight_id);return `- ${b.booked_at} ${b.pnr} ${f.origin}-${f.destination} seat ${b.seat} ${b.status}${b.cancelled_at?' (held '+held(b)+')':''} from ${b.ip}`}),'','Recent audit events:',...au.slice(0,8).map(a=>`- ${a.ts} ${a.event} ${a.detail} ${a.ip}`)];
+  if(nt.length)L.push('','Notes:',...nt.map(n=>`- ${n.ts} ${n.author}: ${n.note}`));
+  return L.join('\n');
+}
+
+function socView(){
+  const fails=DB.audit.filter(a=>a.event==='LOGIN_FAIL');
+  const byUser={};fails.forEach(a=>{const k=a.user_id;byUser[k]=(byUser[k]||[]).concat(a)});
+  const alerts=[];
+  Object.entries(byUser).forEach(([uid,rows])=>{if(rows.length>=5){const last=rows[rows.length-1],u=usr(+uid);alerts.push({sev:rows.length>=8?'HIGH':'MEDIUM',title:'Repeated failed logins',user:u?.email||('User #'+uid),detail:`${rows.length} failed login events recorded. Review account activity and verify whether the attempts were authorized.`,ts:last.ts,ip:last.ip,count:rows.length})}});
+  const logins=DB.audit.filter(a=>a.event==='LOGIN_OK');
+  logins.forEach(a=>{const u=usr(a.user_id);const failsBefore=DB.audit.filter(x=>x.user_id===a.user_id&&x.event==='LOGIN_FAIL'&&x.ts<=a.ts).length;if(failsBefore>=5)alerts.push({sev:'HIGH',title:'Successful login after repeated failures',user:u?.email||('User #'+a.user_id),detail:`A successful login followed ${failsBefore} failed attempts. Investigate the session and related account actions.`,ts:a.ts,ip:a.ip,count:failsBefore})});
+  const quick=DB.bookings.filter(b=>b.cancelled_at&&((toD(b.cancelled_at)-toD(b.booked_at))/60000)<=15);
+  if(quick.length)alerts.push({sev:'LOW',title:'Rapid booking cancellations',user:'Multiple accounts',detail:`${quick.length} bookings were cancelled within 15 minutes. Validate against expected customer behaviour.`,ts:quick[quick.length-1].cancelled_at,ip:'—',count:quick.length});
+  const sevRank={HIGH:0,MEDIUM:1,LOW:2};alerts.sort((a,b)=>sevRank[a.sev]-sevRank[b.sev]||b.ts.localeCompare(a.ts));
+  const high=alerts.filter(a=>a.sev==='HIGH').length,med=alerts.filter(a=>a.sev==='MEDIUM').length;
+  const recent=DB.audit.slice().sort((a,b)=>b.ts.localeCompare(a.ts)).slice(0,12);
+  const rows=alerts.map(a=>`<tr><td><span class="tag ${a.sev==='HIGH'?'no':a.sev==='MEDIUM'?'wait':'ok'}">${a.sev}</span></td><td>${esc(a.title)}</td><td>${esc(a.user)}</td><td>${esc(a.ts)}</td><td>${esc(a.ip)}</td><td>${esc(a.detail)}</td></tr>`).join('');
+  return `<h2>SOC monitoring</h2><p class="muted">Defensive security-event monitoring using the application's audit events. Alerts are rule-based detections, not a production SIEM.</p>
+  <div class="grid2 sec"><div class="card"><p class="muted small">Total audit events</p><div style="font:700 34px var(--display)">${DB.audit.length}</div></div><div class="card"><p class="muted small">Detected alerts</p><div style="font:700 34px var(--display)">${alerts.length}</div></div><div class="card"><p class="muted small">High severity</p><div style="font:700 34px var(--display)">${high}</div></div><div class="card"><p class="muted small">Medium severity</p><div style="font:700 34px var(--display)">${med}</div></div></div>
+  <div class="card sec"><h3>Detection rules</h3><ul class="ledger sm"><li><span>Repeated authentication failures</span><b>≥ 5 failures / account</b></li><li><span>Successful login after failures</span><b>≥ 5 prior failures</b></li><li><span>Rapid booking cancellations</span><b>≤ 15 minutes</b></li></ul><p class="hint">Thresholds are configurable detection policy. Validate alerts with context before treating them as incidents.</p></div>
+  <div class="sec"><h3>Security alerts</h3>${alerts.length?`<div class="scroll"><table><thead><tr><th>Severity</th><th>Detection</th><th>Account</th><th>Time</th><th>Source IP</th><th>Analyst context</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="card"><p class="muted">No alerts matched the current detection rules.</p></div>'}</div>
+  ${S.remoteSOC?`<div class="card sec"><div class="req-h" style="justify-content:space-between"><h3>Server-side SOC detections</h3><span class="tag ok">API connected</span></div><p class="hint">Alerts generated from authenticated server events. Event-chain verification: ${S.remoteSOC.event_chain.valid?'valid':'integrity failure'} · ${S.remoteSOC.event_chain.events_verified} events checked.</p>${S.remoteSOC.alerts.length?tbl(['Severity','Rule','Account','Description'],S.remoteSOC.alerts.map(x=>[esc(x.severity),esc(x.rule),esc(x.account||x.actor||'—'),esc(x.description)])):'<p class="muted small">No server-side detections in the current 15-minute window.</p>'}</div>`:''}
+  <div class="sec"><h3>Recent audit events</h3><div class="scroll"><table><thead><tr><th>Time</th><th>Event</th><th>User ID</th><th>Source IP</th><th>Details</th></tr></thead><tbody>${recent.map(a=>`<tr><td>${esc(a.ts)}</td><td>${esc(a.event)}</td><td>${esc(a.user_id)}</td><td>${esc(a.ip)}</td><td>${esc(a.detail)}</td></tr>`).join('')}</tbody></table></div></div>
+  <div class="note">Security events from authenticated sessions are also recorded by the server-side security service. Review alert context and validate detections before taking response action.</div>`;
+}
+
+
+function modalHtml(){
+  const m=S.modal;
+  return `<div class="mbg" data-act="modalno"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mt" data-stop="1"><h3 id="mt">${esc(m.title)}</h3><div>${m.body}</div><div class="acts"><button class="btn ghost" data-act="modalno">${esc(m.no||'Keep it')}</button><button class="btn ${m.danger?'accent':''}" data-act="modalok" id="m-ok">${esc(m.ok)}</button></div></div></div>`;
+}
+function shell(){
+  const adm=S.user.role==='admin', analyst=S.user.role==='analyst';
+  const nav=adm?[['dash','Dashboard'],['soc','SOC Monitor'],['flights','Flights'],['pax','Passengers'],['forensics','Forensics']]:analyst?[['dash','Overview'],['soc','SOC Monitor'],['forensics','Forensics']]:[['dash','Home'],['book','Book'],['trips','My trips'],['profile','Profile']];
+  const btns=nav.map(([v,l])=>`<button class="${S.view===v||(v==='pax'&&S.view==='case')?'on':''}" data-act="go" data-v="${v}">${l}</button>`).join('');
+  const body={dash:dashView,soc:socView,book:bookView,trips:tripsView,pax:paxView,forensics:forView,case:caseView,flights:flightsView,profile:profileView}[S.view]();
+  return `<header class="top"><div class="wrap in"><div class="brand"><i></i>Flight Ledger</div><nav class="main">${btns}</nav><div class="who"><span class="nm"><b>${esc(S.user.name.split(' ')[0])}</b>, ${adm?'Admin':analyst?'SOC Analyst':'Passenger'}</span><button class="btn ghost sm" data-act="theme" aria-label="Switch light or dark theme">Theme</button><button class="btn ghost sm" data-act="logout">Sign out</button></div></div></header>
+  <main><div class="wrap">${body}</div></main><nav class="bottom" aria-label="Main">${btns}</nav>`;
+}
+function render(){$('#app').innerHTML=(S.user?shell():loginView())+(S.modal?modalHtml():'');if(S.modal){const b=$('#m-ok');if(b)b.focus()}}
+
+/* ============ actions ============ */
+async function labDemo(){
+  const u=DB.users.find(x=>x.email==='vikram.tiwari@mail.com');if(!u)return toast('Baseline investigation account not found.');
+  toast('Running the controlled investigation scenario');
+  try{
+    const remote=await apiRequest('/api/cases',{method:'POST',body:JSON.stringify({title:'Suspected account takeover',description:'Repeated authentication failures followed by a successful login from an unfamiliar source and a burst of bookings.'})});
+    const c=opOpenCase(u.id,'Suspected account takeover','Repeated authentication failures followed by a successful login from an unfamiliar source and a burst of bookings.');c.remote_case_id=remote.case.id;
+    for(const t of ['account','bookings','payments','audit_log']){const ev=await opAcquire(c.id,t);const preserved=await apiRequest('/api/cases/'+c.remote_case_id+'/evidence',{method:'POST',body:JSON.stringify({name:ev.item+' - '+EV_TYPES[t],content:JSON.stringify(ev.rows)})});ev.remote_evidence_id=preserved.evidence.id;}
+    const ea=DB.evidence.find(e=>e.case_id===c.id&&e.type==='audit_log');await opVerifyEv(ea.id);await apiRequest('/api/evidence/'+ea.remote_evidence_id+'/verify',{method:'POST'});
+    for(const sg of examine(c).sugg){opFinding(c.id,sg.text,sg.conf,null,sg.key);await apiRequest('/api/cases/'+c.remote_case_id+'/findings',{method:'POST',body:JSON.stringify({text:sg.text,confidence:sg.conf})})}
+    S.lab.caseId=c.id;render();window.scrollTo(0,0);toast(c.case_no+' is ready; evidence is preserved by the security service.');
+  }catch(err){toast('Investigation service error: '+err.message)}
+}
+function ask(m){S.modal=m;render()}
+function runTx(res){
+  const B=S.book;B.step='tx';B.tx=res.stmts;B.shown=0;B.done=res;render();
+  const tick=()=>{B.shown++;if(S.view==='book'&&B.step==='tx')render();if(B.shown<B.tx.length)setTimeout(tick,420)};setTimeout(tick,300);
+}
+function csvOfPax(){
+  const q=S.pax.q.trim().toLowerCase();
+  const rows=S.A.list.filter(s=>s.total>0).map(s=>({s,u:usr(s.id)})).filter(({u})=>!q||u.name.toLowerCase().includes(q)||u.email.includes(q));
+  const c=v=>`"${String(v).replace(/"/g,'""')}"`;
+  return ['name,email,bookings,cancelled,cancel_pct,spent,last_booked,risk,score',...rows.map(({s,u})=>[c(u.name),c(u.email),s.total,s.canc,s.rate,s.spent,s.last.slice(0,10),s.level,s.score].join(','))].join('\n');
+}
+async function act(a,d){
+  const B=S.book;
+  if(a==='modalno'){S.modal=null;return render()}
+  if(a==='modalok'){const m=S.modal;S.modal=null;render();return act(m.act,m.data||{})}
+  if(a==='theme'){const cur=document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),nx=cur==='dark'?'light':'dark';document.documentElement.dataset.theme=nx;try{localStorage.setItem('fl_theme',nx)}catch(e){}return}
+  if(a==='mode'){S.auth={mode:d.m,email:S.auth.email,err:''};render()}
+  if(a==='demo'){S.auth.email=d.who==='admin'?'admin@flightledger.com':'demo@flightledger.com';render();$('#f-pw').value=d.who==='admin'?'admin123':'demo123'}
+  if((a==='login'||a==='register')&&!DB){toast('Preparing baseline records, try again in a moment');return}
+  if(a==='login'){const e=$('#f-email').value.trim(),pw=$('#f-pw').value;S.auth.email=e;
+    if(!e||!pw){S.auth.err='Enter your email and password.';return render()}
+    let remote;try{remote=await apiRequest('/api/auth/login',{method:'POST',body:JSON.stringify({email:e,password:pw})});API_TOKEN=remote.token;await loadServerWorkspace();let synced=DB.users.find(x=>x.email.toLowerCase()===e.toLowerCase());if(!synced&&remote.user.role==='passenger'){synced={id:nextId('users'),name:remote.user.name,email:remote.user.email,role:'passenger',status:remote.user.status,created_at:toS(new Date())};DB.users.push(synced);await apiRequest('/api/workspace',{method:'PUT',body:JSON.stringify({workspace:DB})});await saveLocalOnly();}if(synced){delete synced.password_hash;synced.status=remote.user.status;synced.name=remote.user.name;synced.role=remote.user.role;}}catch(err){API_TOKEN='';S.auth.err=err.message==='Failed to fetch'?'Security service is unavailable. Start the platform server and try again.':err.message;return render()}
+    const u=opLogin(e,pw,true);if(!u){S.auth.err='Local reservation profile is not synchronized with the security service.';API_TOKEN='';return render()}
+    if(u.status==='SUSPENDED'){S.auth.err='This account is suspended. Contact support to restore access.';API_TOKEN='';return render()}
+    S.user=u;S.auth.err='';S.view='dash';go('dash');toast('Authenticated by Flight Ledger security service')}
+  if(a==='register'){const n=$('#f-name').value.trim(),e=$('#f-email').value.trim(),pw=$('#f-pw').value;S.auth.email=e;
+    if(!n||!e||pw.length<12){S.auth.err='Enter your name, a valid email, and a password of at least 12 characters.';return render()}
+    try{const remote=await apiRequest('/api/auth/register',{method:'POST',body:JSON.stringify({name:n,email:e,password:pw})});API_TOKEN=remote.token;await loadServerWorkspace();const u=opRegister(n,e,pw);if(!u){S.auth.err='This email already exists in the reservation workspace.';API_TOKEN='';return render()}S.user=u;save();go('dash');toast('Account created securely')}catch(err){S.auth.err=err.message;API_TOKEN='';render()}}
+  if(a==='logout'){await flushWorkspace();apiRequest('/api/auth/logout',{method:'POST'}).catch(()=>{});API_TOKEN='';S.user=null;S.modal=null;S.auth={mode:'in',email:'',err:''};S.book={...B,results:null,step:'search',seat:null,flight:null,couponOk:null,cpText:'',cpMsg:'',bag:false,meal:false};S.open=new Set();render()}
+  if(a==='go'){go(d.v)}
+  if(a==='admrange'){S.adm=+d.d;S.data=opDash();render()}
+  if(a==='search'){if(B.from===B.to){const m=$('#s-msg');m.textContent='Pick two different airports.';m.style.display='block';return}
+    B.results=opSearch(B.from,B.to,B.date);B.sql=LOG[0].stmts.join('\n');render()}
+  if(a==='bsort'){B.sort=d.k;render()}
+  if(a==='pick'){B.flight=fl(+d.id);B.taken=opTaken(B.flight.id);B.seat=null;B.name=S.user.name;B.bag=false;B.meal=false;B.couponOk=null;B.cpText='';B.cpMsg='';B.step='seat';render();window.scrollTo(0,0)}
+  if(a==='back'){B.step='search';render()}
+  if(a==='seat'){B.seat=d.s;render()}
+  if(a==='method'){B.method=d.m;render()}
+  if(a==='addon'){B[d.k]=!B[d.k];render()}
+  if(a==='coupon'){const code=(B.cpText||'').trim().toUpperCase();
+    if(!code){B.cpMsg='Enter a promo code.';B.couponOk=null;return render()}
+    const c=opCoupon(code);
+    if(!c||!c.active){B.cpMsg='That code is not valid.';B.couponOk=null}
+    else if(B.flight.price<c.min_fare){B.cpMsg=`${c.code} needs a base fare of at least ${inr(c.min_fare)}.`;B.couponOk=null}
+    else{B.couponOk=c;B.cpMsg=`${c.code} applied.`}
+    render()}
+  if(a==='cpclear'){B.couponOk=null;B.cpMsg='';B.cpText='';render()}
+  if(a==='confirm'){const m=$('#b-msg');
+    if(!B.seat||!B.name.trim()){m.textContent=!B.seat?'Choose a seat first.':'Enter the passenger name.';m.style.display='block';return}
+    const res=opBook(B.flight.id,B.seat,B.name.trim(),B.method,price());
+    if(!res){B.taken=opTaken(B.flight.id);B.seat=null;render();const m2=$('#b-msg');m2.textContent='That seat was just taken. Choose another.';m2.style.display='block';return}
+    try{await commitWorkspaceNow();}catch(err){try{await loadServerWorkspace()}catch{};toast('Booking was not committed: '+err.message);render();return}
+    apiRequest('/api/events',{method:'POST',body:JSON.stringify({event:'BOOKING_CREATED',detail:res.b.pnr+' '+res.f.flight_no})}).catch(()=>{});runTx(res)}
+  if(a==='newbook'){S.book={...B,step:'search',results:null,seat:null,flight:null,bag:false,meal:false,couponOk:null,cpText:'',cpMsg:''};render();window.scrollTo(0,0)}
+  if(a==='tripf'){S.tripF=d.k;render()}
+  if(a==='togglepass'){const id=+d.id;S.open.has(id)?S.open.delete(id):S.open.add(id);render()}
+  if(a==='cancelask'){const b=S.trips.find(x=>x.id===+d.id),pol=policy(b,b.f,b.p);
+    ask({title:`Cancel ${b.f.origin} to ${b.f.destination}?`,body:`<p style="margin-top:0">${b.f.flight_no}, ${fDay(b.f.depart_at)}, seat ${b.seat}.</p><ul class="ledger sm"><li><span>Paid</span><b>${inr(b.p.amount)}</b></li><li><span>Refund (${pol.pct}%)</span><b>${inr(pol.refund)}</b></li><li><span>Fee kept</span><b>${inr(b.p.amount-pol.refund)}</b></li></ul><p class="hint">${pol.why}.</p>`,ok:'Cancel booking',no:'Keep booking',danger:1,act:'canceldo',data:{id:b.id}})}
+  if(a==='canceldo'){const pol=opCancel(+d.id);try{await commitWorkspaceNow()}catch(err){try{await loadServerWorkspace()}catch{};toast('Cancellation was not committed: '+err.message);render();return}apiRequest('/api/events',{method:'POST',body:JSON.stringify({event:'BOOKING_CANCELLED',detail:'Booking '+d.id+' cancelled'})}).catch(()=>{});S.trips=opTrips();render();toast(pol.refund>0?`Cancelled. ${inr(pol.refund)} refunded.`:'Cancelled. No refund at this notice.')}
+  if(a==='saveprofile'){const n=$('#p-name').value.trim();if(!n)return toast('Enter a name');try{await apiRequest('/api/profile',{method:'PATCH',body:JSON.stringify({name:n})});opProfile(n);render();toast('Name saved')}catch(err){toast('Profile update failed: '+err.message)}}
+  if(a==='savepw'){const o=$('#p-old').value,n=$('#p-new').value;if(n.length<12)return toast('New password needs at least 12 characters');
+    try{await apiRequest('/api/auth/password',{method:'POST',body:JSON.stringify({current_password:o,new_password:n})});if(opPassword(o,n,true)){$('#p-old').value='';$('#p-new').value='';toast('Password updated securely')}else toast('Local profile password mismatch')}catch(err){toast('Password update failed: '+err.message)}}
+  if(a==='tab'){S.tab=d.t;render()}
+  if(a==='morelog'){S.logN+=6;render()}
+  if(a==='case'){S.caseId=+d.id;go('case')}
+  if(a==='range'){S.pax.years=+d.y;go('pax')}
+  if(a==='sort'){S.pax.sort=d.k;render()}
+  if(a==='copycsv'){copyText(csvOfPax(),'Passenger list copied as CSV')}
+  if(a==='copyevidence'){copyText(evidenceText(),'Evidence summary copied')}
+  if(a==='addnote'){const t=$('#note').value.trim();if(!t)return toast('Write a note first');opNote(+d.id,t);go('case');toast('Note saved')}
+  if(a==='suspendask'){const u=usr(+d.id),on=d.on==='1';
+    ask({title:on?`Suspend ${u.name}?`:`Reactivate ${u.name}?`,body:on?'They will not be able to sign in until you reactivate the account. This is recorded in the audit trail.':'They will be able to sign in again. This is recorded in the audit trail.',ok:on?'Suspend account':'Reactivate',no:'Cancel',danger:on,act:'suspenddo',data:{id:u.id,on:on?1:0}})}
+  if(a==='suspenddo'){const status=+d.on===1?'SUSPENDED':'ACTIVE';try{await apiRequest('/api/admin/users/'+d.id+'/status',{method:'POST',body:JSON.stringify({status})});opSuspend(+d.id,+d.on===1);go('case');toast(+d.on===1?'Account suspended':'Account reactivated')}catch(err){toast('Account update failed: '+err.message)}}
+  if(a==='labback'){S.lab.caseId=null;render();window.scrollTo(0,0)}
+  if(a==='labopen'){S.lab.caseId=+d.id;render();window.scrollTo(0,0)}
+  if(a==='labnew'){const uid=+$('#l-user').value,t=$('#l-title').value.trim()||'Untitled case',r=$('#l-reason').value.trim();if(!uid)return toast('Choose a subject account');try{const remote=await apiRequest('/api/cases',{method:'POST',body:JSON.stringify({title:t,description:r})});const c=opOpenCase(uid,t,r);c.remote_case_id=remote.case.id;S.lab.caseId=c.id;render();toast(c.case_no+' opened and registered with the security service');window.scrollTo(0,0)}catch(err){toast('Case service: '+err.message)}}
+  if(a==='labacq'){const c=DB.cases.find(x=>x.id===S.lab.caseId);opAcquire(S.lab.caseId,d.t).then(async ev=>{try{if(c.remote_case_id){const preserved=await apiRequest('/api/cases/'+c.remote_case_id+'/evidence',{method:'POST',body:JSON.stringify({name:ev.item+' - '+EV_TYPES[d.t],content:JSON.stringify(ev.rows)})});ev.remote_evidence_id=preserved.evidence.id;}render();toast(ev.item+' acquired, hashed and preserved')}catch(err){render();toast('Local copy saved; server preservation failed: '+err.message)}})}
+  if(a==='labverify'){const ev=DB.evidence.find(x=>x.id===+d.id),c=DB.cases.find(x=>x.id===ev.case_id);opVerifyEv(+d.id).then(async r=>{let serverText='';try{if(c.remote_case_id){const remote=await apiRequest('/api/evidence/'+(ev.remote_evidence_id||'')+'/verify',{method:'POST'});serverText=remote.valid?' · server hash valid':' · server hash mismatch'}}catch(err){serverText=' · server verification unavailable'}render();toast((r.copyOk?'Copy matches its hash':'Copy does NOT match its hash')+serverText)})}
+  if(a==='labtamper'){const ev=DB.evidence.find(e=>e.id===+d.id),r0=ev.rows[0];if(!r0)return toast('Nothing to change in an empty copy');const k='ip' in r0?'ip':Object.keys(r0)[1];S.evTamper={evId:ev.id,k,orig:r0[k]};r0[k]='TAMPERED';render();toast('A value was changed. Press Verify.')}
+  if(a==='labuntamper'){const t=S.evTamper,ev=DB.evidence.find(e=>e.id===t.evId);ev.rows[0][t.k]=t.orig;S.evTamper=null;delete S.evRes[t.evId];save();render();toast('Test change undone')}
+  if(a==='labflag'){S.lab.flagOnly=d.k==='1';render()}
+  if(a==='labaccept'){const c=DB.cases.find(x=>x.id===S.lab.caseId),sg=examine(c).sugg.find(x=>x.key===d.k);if(sg){opFinding(c.id,sg.text,sg.conf,null,sg.key);if(c.remote_case_id)apiRequest('/api/cases/'+c.remote_case_id+'/findings',{method:'POST',body:JSON.stringify({text:sg.text,confidence:sg.conf})}).catch(err=>toast('Server finding save failed: '+err.message));render();toast('Finding recorded')}}
+  if(a==='labacceptall'){const c=DB.cases.find(x=>x.id===S.lab.caseId),X=examine(c),have=new Set(DB.findings.filter(f=>f.case_id===c.id).map(f=>f.key));for(const sg of X.sugg){if(!have.has(sg.key)){opFinding(c.id,sg.text,sg.conf,null,sg.key);if(c.remote_case_id)await apiRequest('/api/cases/'+c.remote_case_id+'/findings',{method:'POST',body:JSON.stringify({text:sg.text,confidence:sg.conf})}).catch(()=>{})}}render();toast('Findings recorded')}
+  if(a==='labfind'){const t=$('#l-ftext').value.trim();if(!t)return toast('Write the finding first');const c=DB.cases.find(x=>x.id===S.lab.caseId),conf=$('#l-fconf').value;opFinding(S.lab.caseId,t,conf,null,null);try{if(c.remote_case_id)await apiRequest('/api/cases/'+c.remote_case_id+'/findings',{method:'POST',body:JSON.stringify({text:t,confidence:conf})});render();toast('Finding saved')}catch(err){render();toast('Local finding saved; server save failed: '+err.message)}}
+  if(a==='labcopy'){copyText(reportTxt(DB.cases.find(x=>x.id===S.lab.caseId)),'Report copied')}
+  if(a==='labcustodyverify'){const r=custodyOk(S.lab.caseId);toast(r.ok?`Custody chain intact (${r.n} entries)`:`Custody chain broken at entry ${r.at}`);render()}
+  if(a==='labmanifest'){const c=DB.cases.find(x=>x.id===S.lab.caseId);downloadJson(c.case_no.toLowerCase()+'-forensic-manifest.json',caseManifest(c));toast('Forensic case manifest exported')}
+  if(a==='labcloseask'){ask({title:'Close this case?',body:'Evidence becomes read-only and the closing is recorded in the custody log.',ok:'Close case',no:'Keep open',danger:1,act:'labclosedo'})}
+  if(a==='labclosedo'){const c=DB.cases.find(x=>x.id===S.lab.caseId);try{if(c.remote_case_id)await apiRequest('/api/cases/'+c.remote_case_id+'/close',{method:'POST'});opCloseCase(S.lab.caseId);render();toast('Case closed')}catch(err){toast('Case closure failed: '+err.message)}}
+  if(a==='labdemo'){labDemo()}
+  if(a==='fx'){S.fx=d.k;if(d.k==='integrity'&&!DB.seal)S.integ=null;render();window.scrollTo(0,0)}
+  if(a==='seal'){opSeal();S.integ=null;S.tamper=null;render();toast('Audit log sealed')}
+  if(a==='verify'){S.integ=opVerify();render();toast(S.integ.ok?'Chain verified':'Tampering detected')}
+  if(a==='tamper'){const i=Math.floor(Math.min(DB.seal.count,DB.audit.length)/3),row=JSON.parse(JSON.stringify(DB.audit[i]));
+    if(d.k==='edit'){DB.audit[i].ip='10.0.0.1'}else{DB.audit.splice(i,1)}
+    S.tamper={k:d.k,i,row};S.integ=null;render();toast(d.k==='edit'?'A row was edited. Now press Verify now.':'A row was deleted. Now press Verify now.')}
+  if(a==='untamper'){const t=S.tamper;if(t.k==='edit')DB.audit[t.i].ip=t.row.ip;else DB.audit.splice(t.i,0,t.row);S.tamper=null;S.integ=null;render();toast('Tampering undone')}
+  if(a==='frange'){S.fl.range=d.k;go('flights')}
+  if(a==='fdelay'){opFlight(+d.id,'DELAYED',45);$('#fl-body').innerHTML=flightsTable();toast('Delay recorded. Passengers see it on their trips.')}
+  if(a==='fclear'){opFlight(+d.id,'SCHEDULED',0);$('#fl-body').innerHTML=flightsTable();toast('Delay cleared')}
+  if(a==='fcancelask'){const f=fl(+d.id),n=DB.bookings.filter(b=>b.flight_id===f.id&&b.status==='CONFIRMED').length,amt=DB.bookings.filter(b=>b.flight_id===f.id&&b.status==='CONFIRMED').reduce((s,b)=>s+payOf(b.id).amount,0);
+    ask({title:`Cancel flight ${f.flight_no}?`,body:`<p style="margin-top:0">${f.origin} to ${f.destination}, ${fDay(f.depart_at)} ${fTime(f.depart_at)}.</p><ul class="ledger sm"><li><span>Confirmed bookings</span><b>${n}</b></li><li><span>Full refunds</span><b>${inr(amt)}</b></li></ul><p class="hint">Every booking is cancelled and refunded in one transaction. The change is recorded in the security audit trail.</p>`,ok:'Cancel flight',no:'Keep flight',danger:1,act:'fcanceldo',data:{id:f.id}})}
+  if(a==='fcanceldo'){const n=opFlight(+d.id,'CANCELLED',0);$('#fl-body').innerHTML=flightsTable();toast(`Flight cancelled. ${n} booking${n===1?'':'s'} refunded.`)}
+  if(a==='resetask'){ask({title:'Reset the database?',body:'All tables go back to the baseline records. Your account, bookings and notes will be removed.',ok:'Reset',no:'Keep my data',danger:1,act:'resetdo'})}
+  if(a==='resetdo'){DB=seed();FMAP=null;save();LOG.length=0;S.user=null;S.tier=null;render();toast('Database reset')}
+  if(a==='addflight'){const m=$('#a-msg'),o=$('#a-o').value,dd=$('#a-d').value,t=$('#a-t').value,p=$('#a-p').value;m.style.display='block';
+    if(o===dd||!t||!(+p>0)){m.className='err';m.textContent='Pick two different airports, a departure time, and a fare.';return}
+    const f=opAddFlight(o,dd,t,p);m.className='ok-t';m.textContent=`Added ${f.flight_no} ${o} → ${dd}. The change is recorded in the application audit trail.`;toast('Flight added')}
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]');if(!t)return;
+  if(t.classList.contains('mbg')&&e.target!==t)return;
+  act(t.dataset.act,t.dataset)});
+document.addEventListener('change',e=>{const f=e.target.dataset.f;if(!f||f==='q'||f==='fq'||f==='cp')return;
+  if(f==='pre'){S.pre=e.target.value;S.consoleOut=Q[S.pre].run();render();return}
+  S.book[f]=e.target.value;});
+document.addEventListener('input',e=>{const f=e.target.dataset.f;
+  if(f==='name')S.book.name=e.target.value;
+  if(f==='cp')S.book.cpText=e.target.value;
+  if(f==='q'){S.pax.q=e.target.value;$('#pax-body').innerHTML=paxTable()}
+  if(f==='fq'){S.fl.q=e.target.value;$('#fl-body').innerHTML=flightsTable()}});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&S.modal){S.modal=null;render()}
+  if(e.key==='Enter'&&!S.user&&e.target.tagName==='INPUT'){const b=document.querySelector('.card .btn.accent');if(b)b.click()}});
+try{const th=localStorage.getItem('fl_theme');if(th)document.documentElement.dataset.theme=th}catch(e){}
+loadDB().then(()=>{if(!S.user)render()});render();
+</script>
+</body>
+</html>

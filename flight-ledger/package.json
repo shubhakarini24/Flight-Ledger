@@ -1,0 +1,18 @@
+{
+  "name": "flight-ledger-security-platform",
+  "version": "1.4.1",
+  "private": true,
+  "description": "Flight Ledger security operations, incident monitoring and digital forensics platform",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "dev": "node --watch --env-file-if-exists=.env server.js",
+    "test": "node tests/api-smoke.js"
+  },
+  "engines": {
+    "node": ">=22.9"
+  },
+  "dependencies": {
+    "pg": "^8.16.3"
+  }
+}
